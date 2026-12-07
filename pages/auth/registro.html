@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zona DRS | Crear cuenta</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="../../src/css/auth/loginyregistro.css" rel="stylesheet">
+  <script src="../../src/js/navbar.js"></script>
+</head>
+<body>
+
+  <nav id="navbar-container"></nav>
+
+   <main class="auth">
+ 
+    <aside class="auth-brand">
+      <a class="auth-logo" href="../../index.html" aria-label="Zona DRS, volver al inicio">Zona <span>DRS</span></a>
+      <h1 class="auth-title">Únase a la parrilla</h1>
+      <p class="auth-lead">Cree su cuenta y viva cada carrera con la colección temática de su escudería favorita.</p>
+    </aside>
+ 
+    <section class="auth-panel" aria-labelledby="titulo-registro">
+      <article class="auth-card">
+ 
+        <!--  aquí cuando el registro salga bien, oculta #registro-encabezado, #form-registro y #registro-pie, 
+        y muestra este mensaje de listo quitándole el hidden -->
+
+
+        <article id="registro-exito" class="auth-exito" role="status" hidden>
+          <span class="auth-exito-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <h2>¡Listo!</h2>
+          <p>Su cuenta fue creada con éxito. Ya puede iniciar sesión y comenzar a comprar.</p>
+          <a class="btn-auth" href="login.html">Ir a iniciar sesión</a>
+        </article>
+ 
+        <header class="auth-card-header" id="registro-encabezado">
+          <h2 id="titulo-registro">Crear cuenta</h2>
+          <p>Complete sus datos para registrarse.</p>
+        </header>
+ 
+        <form id="form-registro" novalidate>
+ 
+          <fieldset class="campos-2">
+            <legend>Sus datos</legend>
+ 
+            <p class="campo span-2">
+              <label for="reg-nombre">Nombre</label>
+              <input type="text" class="form-control" id="reg-nombre" name="nombre"
+                     placeholder="Nombre completo" autocomplete="name" required>
+            </p>
+ 
+            <p class="campo">
+              <label for="reg-correo">Correo electrónico</label>
+              <input type="email" class="form-control" id="reg-correo" name="correo"
+                     placeholder="correo@ejemplo.com" autocomplete="email" required>
+            </p>
+ 
+            <p class="campo">
+              <label for="reg-telefono">Teléfono</label>
+              <input type="tel" class="form-control" id="reg-telefono" name="telefono"
+                     placeholder="3001234567" autocomplete="tel" required>
+            </p>
+ 
+            <p class="campo span-2">
+              <label for="reg-equipo">Equipo favorito</label>
+              <select class="form-select" id="reg-equipo" name="equipo" required>
+                <option value="" selected disabled>Seleccione su equipo</option>
+                <option value="alpine">Alpine</option>
+                <option value="aston-martin">Aston Martin</option>
+                <option value="audi">Audi</option>
+                <option value="cadillac">Cadillac</option>
+                <option value="ferrari">Ferrari</option>
+                <option value="haas">Haas</option>
+                <option value="mclaren">McLaren</option>
+                <option value="mercedes">Mercedes</option>
+                <option value="racing-bulls">Racing Bulls</option>
+                <option value="red-bull-racing">Red Bull Racing</option>
+                <option value="williams">Williams</option>
+              </select>
+            </p>
+          </fieldset>
+ 
+          <fieldset>
+            <legend>Contraseña</legend>
+ 
+            <p class="campo">
+              <label for="reg-password">Contraseña</label>
+              <span class="input-group">
+                <input type="password" class="form-control" id="reg-password" name="password"
+                       placeholder="Cree su contraseña" autocomplete="new-password"
+                       aria-describedby="password-requisitos" required>
+                <button type="button" class="btn-ver" id="btn-ver-reg-password"
+                        aria-label="Mostrar contraseña" aria-pressed="false" data-funcion="ver-password" data-objetivo="reg-password">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </span>
+            </p>
+ 
+            <ul class="req-list" id="password-requisitos" aria-label="Requisitos de la contraseña">
+              <li class="req-item" data-requisito="longitud"><span class="req-icon" aria-hidden="true"></span>Debe tener al menos 8 caracteres</li>
+              <li class="req-item" data-requisito="mayuscula"><span class="req-icon" aria-hidden="true"></span>Debe incluir al menos una letra mayúscula</li>
+              <li class="req-item" data-requisito="especial"><span class="req-icon" aria-hidden="true"></span>Debe incluir al menos un carácter especial (ej. ! @ # $)</li>
+            </ul>
+ 
+            <p class="campo">
+              <label for="reg-confirmar">Confirmar contraseña</label>
+              <span class="input-group">
+                <input type="password" class="form-control" id="reg-confirmar" name="confirmar"
+                       placeholder="Repita su contraseña" autocomplete="new-password"
+                       aria-describedby="confirmar-error" required>
+                <button type="button" class="btn-ver" id="btn-ver-reg-confirmar"
+                        aria-label="Mostrar confirmación de contraseña" aria-pressed="false" data-funcion="ver-password" data-objetivo="reg-confirmar">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </span>
+             
+              <!-- quita el hidden para mostrar este error si las contraseñas no son iguales o algo -->
+
+              <small id="confirmar-error" class="campo-error" role="alert" hidden>Las contraseñas no coinciden.</small>
+            </p>
+          </fieldset>
+ 
+          <button type="submit" class="btn-auth">Crear cuenta</button>
+        </form>
+ 
+        <footer class="auth-card-footer" id="registro-pie">
+          <p>¿Ya tiene cuenta? <a href="login.html">Inicie sesión</a></p>
+          <p class="small mt-2">Proyecto académico: esta es una demostración educativa, no se crean cuentas reales ni se procesan pagos.</p>
+        </footer>
+ 
+      </article>
+    </section>
+ 
+  </main>
+ 
+  <footer class="bg-dark text-white py-4">
+    <div class="container text-center">
+      <a class="d-inline-block mb-3 fs-4 fw-bold fst-italic text-uppercase text-white text-decoration-none" href="../../index.html" aria-label="Zona DRS, volver al inicio">Zona <span class="bg-white text-danger px-2">DRS</span></a>
+      <p class="mb-2">Zona DRS · Tu tienda de Fórmula 1</p>
+      <ul class="list-inline mb-2">
+        <li class="list-inline-item"><a class="text-white text-decoration-none" href="../../index.html">Inicio</a></li>
+        <li class="list-inline-item"><a class="text-white text-decoration-none" href="../nosotros.html#contacto">Contacto</a></li>
+      </ul>
+      <p class="small mb-2">Proyecto académico Zona DRS: demostración educativa sin pagos ni cuentas reales. No está afiliado a la Fórmula 1 ni a sus escuderías.</p>
+      <p class="small mb-0">&copy; 2026 Zona DRS. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../src/js/auth/avisos.js"></script>
+  <script src="../../src/js/auth/loginauth.js"></script>
+</body>
+</html>

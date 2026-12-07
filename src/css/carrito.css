@@ -1,0 +1,218 @@
+/* carrito.css - estilos del carrito, el navbar y el catálogo (Zona DRS) */
+
+:root {
+  --f1-red: #FF1801;
+  --f1-black: #000000;
+  --f1-white: #FFFFFF;
+  --light-gray: #F7F7F7;
+  --dark-surface: #1E1E1E;
+  --border-gray: #D9D9D9;
+  --text-gray: #666666;
+}
+
+body {
+  font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background-color: var(--light-gray);
+  color: var(--text-gray);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; }
+
+.texto-rojo { color: var(--f1-red); }
+
+/* ---------- Botones ---------- */
+.btn-drs {
+  background-color: var(--f1-red);
+  border-color: var(--f1-red);
+  color: var(--f1-white);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.btn-drs:hover,
+.btn-drs:focus {
+  background-color: var(--f1-black);
+  border-color: var(--f1-black);
+  color: var(--f1-white);
+}
+
+/* ---------- Títulos ---------- */
+.titulo-pagina {
+  font-family: "Barlow Condensed", Impact, "Arial Black", sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--f1-black);
+  font-size: 2.6rem;
+}
+
+.linea-roja {
+  height: 4px;
+  width: 80px;
+  background-color: var(--f1-red);
+  opacity: 1;
+  border: 0;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Alertas ---------- */
+#zona-alertas {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 2000;
+  width: 340px;
+  max-width: calc(100% - 32px);
+}
+
+/* ---------- Página del carrito ---------- */
+.item-carrito {
+  border-color: var(--border-gray);
+  border-left: 4px solid var(--f1-red);
+}
+
+.img-item {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 8px;
+  background-color: var(--border-gray);
+}
+
+.nombre-item {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--f1-black);
+  margin-bottom: 4px;
+}
+
+.precio-unitario { font-size: 0.9rem; }
+
+.controles-cantidad { max-width: 150px; }
+.select-talla { max-width: 150px; }
+.input-cantidad { max-width: 60px; }
+
+.subtotal-item {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--f1-black);
+}
+
+.btn-eliminar {
+  background: none;
+  border: none;
+  color: var(--f1-red);
+  text-decoration: underline;
+  padding: 0;
+}
+
+.btn-eliminar:hover { color: var(--f1-black); }
+
+.resumen {
+  border-color: var(--border-gray);
+  border-top: 4px solid var(--f1-red);
+  position: sticky;
+  top: 90px;
+}
+
+.resumen h2 {
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  color: var(--f1-black);
+}
+
+.resumen-total {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--f1-black);
+}
+
+.carrito-vacio {
+  background-color: var(--f1-white);
+  border: 1px dashed var(--border-gray);
+  border-radius: 12px;
+  padding: 3rem 1rem;
+}
+
+/* ---------- Catálogo y filtro ---------- */
+.barra-filtros {
+  background-color: var(--f1-white);
+  border: 1px solid var(--border-gray);
+  border-radius: 12px;
+}
+
+.btn-filtro {
+  background-color: var(--f1-white);
+  border: 1px solid var(--f1-black);
+  color: var(--f1-black);
+  font-weight: 600;
+  border-radius: 50px;
+  padding: 4px 18px;
+}
+
+.btn-filtro:hover { border-color: var(--f1-red); color: var(--f1-red); }
+
+.btn-filtro.activo {
+  background-color: var(--f1-red);
+  border-color: var(--f1-red);
+  color: var(--f1-white);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--f1-red);
+  box-shadow: 0 0 0 .25rem rgba(255, 24, 1, .25);
+}
+
+.tarjeta-producto {
+  background-color: var(--f1-white);
+  border: 1px solid var(--border-gray);
+  border-radius: 12px;
+  padding: 12px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.tarjeta-producto:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  transform: translateY(-3px);
+}
+
+.tarjeta-producto figure {
+  margin: 0 0 10px 0;
+  background-color: var(--light-gray);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tarjeta-producto img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.nombre-producto {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--f1-black);
+  flex-grow: 1;
+}
+
+.precio-producto {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--f1-black);
+}
+
+@media (max-width: 576px) {
+  .titulo-pagina { font-size: 2rem; }
+  .resumen { position: static; }
+}

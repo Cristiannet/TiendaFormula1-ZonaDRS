@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zona DRS | Administrar pedidos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../src/css/admin.css" rel="stylesheet">
+  <link href="../../src/css/sidebar.css" rel="stylesheet">
+  <script src="../../src/js/auth/admin-guard.js"></script>
+  <script src="../../src/js/navbar.js"></script>
+</head>
+
+<body>
+
+  <nav id="navbar-container"></nav>
+
+  <div class="dash">
+
+    <!--  BARRA LATERAL (la misma en todas las páginas del admin) -->
+    <aside class="dash-sidebar">
+      <a href="dashboard.html" class="dash-logo">Zona <span>DRS</span></a>
+      <p class="dash-logo-sub">Panel de administración</p>
+
+      <nav class="dash-menu" aria-label="Menú de administración">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="pedidos.html" class="activo">Pedidos</a>
+        <a href="products.html">Productos</a>
+      </nav>
+
+      <a class="dash-home-link" href="../../index.html">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7"></path>
+          <path d="M5 9v11h14V9"></path>
+          <path d="M9 20v-6h6v6"></path>
+        </svg>
+        <span>Inicio</span>
+      </a>
+
+      <div class="dash-sidebar-pie">
+        <span class="avatar-mini">AD</span>
+        <div>
+          <strong>Admin</strong>
+          <small>admin@zonadrs.com</small>
+        </div>
+      </div>
+    </aside>
+
+  <main class="dash-main">
+
+    <header class="dash-top">
+      <div>
+        <p class="dash-kicker">Gestión</p>
+        <h1 class="dash-title">Pedidos</h1>
+      </div>
+    </header>
+
+    <!-- Barra de búsqueda -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <form action="#" method="GET" role="search">
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-6 col-lg-7">
+              <label for="buscar" class="form-label fw-semibold">Buscar pedido</label>
+              <input type="search" class="form-control" id="buscar" name="q"
+                placeholder="Número de pedido, cliente o producto...">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+              <label for="filtroEstado" class="form-label fw-semibold">Estado</label>
+              <select class="form-select" id="filtroEstado" name="estado">
+                <option value="" selected>Todos</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="enviado">Enviado</option>
+                <option value="entregado">Entregado</option>
+
+              </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-3 d-flex gap-2">
+              <button type="submit" class="btn btn-danger flex-fill">Buscar</button>
+              <button type="reset" class="btn btn-outline-dark flex-fill">Limpiar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tabla de pedidos -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Pedidos</h2>
+        <span class="badge text-bg-danger">5 resultados</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Numero</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Direccion</th>
+              <th scope="col">Producto</th>
+              <th scope="col" class="text-center">Cant.</th>
+              <th scope="col">Total</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!--  -->
+            <tr>
+              <th scope="row">1</th>
+              <td>Thomas</td>
+              <td>123456789</td>
+              <td>thomas@gmail.com</td>
+              <td>direccion cualquiersa</td>
+              <td>Camiseta amx verstapen</td>
+              <td class="text-center">1</td>
+              <td>$30000</td>
+              <td><span class="badge text-bg-warning">Pendiente</span></td>
+              <td>04/11/2026</td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-dark" data-bs-toggle="modal"
+                  data-bs-target="#modalEditar1">Editar</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+
+
+    </div>
+
+  </main>
+  </div>
+
+
+  <!--MODALES DE EDICIÓN-->
+
+
+  <div class="modal fade" id="modalEditar1" tabindex="-1" aria-labelledby="tituloEditar1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h2 class="modal-title h5" id="tituloEditar1">Editar pedido #1</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formEditar1" action="#" method="POST">
+            <div>
+              <label for="estado1" class="form-label">Estado</label>
+              <select class="form-select" id="estado1" name="estado" required>
+                <option value="pendiente" selected>Pendiente</option>
+                <option value="enviado">Enviado</option>
+                <option value="entregado">Entregado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" form="formEditar1" class="btn btn-danger">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

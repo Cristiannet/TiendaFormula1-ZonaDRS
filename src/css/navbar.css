@@ -1,0 +1,357 @@
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@1,700;1,900&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #000000;
+    padding: 0 1rem;
+    color: white;
+    font-family: 'Titillium Web', sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.navbar-links {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.navbar-links a{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color:#ffffff;
+    text-decoration: none;
+    padding: 12px 20px;
+    display: block;
+}
+
+.navbar-links a:hover{
+    color: #e10600
+}
+
+/* parte del full-top */
+
+.full-top{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color:#e10600;
+    color:#ffffff;
+    font-family: 'Titillium Web', sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 4px 0;        
+    font-size: 0.85rem;
+}
+
+.full-top a{
+    text-decoration: none;
+    color: white;
+}
+
+/* parte de iconos y estilos para qeu qeude conforme ala 
+pagina web y sus ajustes */
+
+.nav-icon{
+    width: 18px;
+    height:18px;
+    filter: invert(1);
+}
+
+#carrito-flotante {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1040;
+}
+
+.cart-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border: 2px solid #e10600;
+    border-radius: 50%;
+    background: #e10600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+    transition: background-color .2s, transform .2s;
+}
+
+.cart-link:hover,
+.cart-link:focus-visible {
+    background: #000;
+    transform: translateY(-2px);
+}
+
+.cart-link .nav-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.cart-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    padding: 0 .3rem;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    background-color: #000;
+    color: #ffffff;
+    font-size: .75rem;
+    font-style: normal;
+}
+
+.cart-count[hidden] {
+    display: none;
+}
+
+#mini-carrito-panel {
+    display: none;
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    z-index: 1050;
+    width: 320px;
+    max-width: min(90vw, 360px);
+    padding: 16px;
+    border: 1px solid #e10600;
+    border-top: 3px solid #e10600;
+    background: #000;
+    color: #fff;
+    text-align: left;
+    font-family: 'Barlow', system-ui, sans-serif;
+    font-size: .9rem;
+    font-style: normal;
+    font-weight: 500;
+    text-transform: none;
+}
+
+#mini-carrito-panel.abierto { display: block; }
+#mini-carrito-panel #mini-lista { max-height: 260px; overflow-y: auto; }
+#mini-carrito-panel h6 {
+    margin: 0 0 10px;
+    color: #fff;
+    font-family: 'Titillium Web', sans-serif;
+    font-size: 1rem;
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+#mini-carrito-panel .mini-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #333;
+}
+#mini-carrito-panel .mini-item img {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    background: #222;
+}
+#mini-carrito-panel .mini-nombre { margin: 0; font-size: .8rem; line-height: 1.2; color: #fff; }
+#mini-carrito-panel small, #mini-carrito-panel .mini-vacio { color: #a3a3a3; }
+#mini-carrito-panel .btn-quitar {
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+#mini-carrito-panel .btn-quitar:hover { color: #e10600; }
+#mini-carrito-panel .mini-cantidad { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+#mini-carrito-panel .mini-cantidad button {
+    width: 26px;
+    height: 26px;
+    border: 1px solid #fff;
+    border-radius: 4px;
+    background: none;
+    color: #fff;
+    line-height: 1;
+    cursor: pointer;
+}
+#mini-carrito-panel .mini-cantidad button:hover { border-color: #e10600; background: #e10600; }
+#mini-carrito-panel .mini-total-fila {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    font-weight: 700;
+}
+#mini-carrito-panel a.mini-ver {
+    display: block;
+    margin-top: 12px;
+    padding: 10px;
+    background: #e10600;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+#mini-carrito-panel a.mini-ver:hover { background: #fff; color: #000; }
+
+.navbar-links li.usuario-menu {
+    position: relative;
+    border-right: 0;
+}
+
+.usuario-menu-boton,
+.cerrar-sesion-boton {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.usuario-menu-boton {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: transparent;
+    color: #fff;
+    font-size: 0.9rem;
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.usuario-menu-boton:hover,
+.usuario-menu-boton[aria-expanded="true"] {
+    color: #e10600;
+}
+
+.usuario-icono {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border: 1px solid #fff;
+    border-radius: 50%;
+    object-fit: contain;
+}
+
+.nombre-usuario-navbar {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.usuario-flecha {
+    font-size: 0.75rem;
+    transition: transform 0.2s ease;
+}
+
+.usuario-menu-boton[aria-expanded="true"] .usuario-flecha {
+    transform: rotate(180deg);
+}
+
+.usuario-menu-desplegable {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 1100;
+    min-width: 170px;
+    padding: 6px;
+    background: #111;
+    border: 1px solid #e10600;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.usuario-menu-desplegable.abierto {
+    display: block;
+}
+
+.panel-admin-boton,
+.cerrar-sesion-boton {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    color: #fff;
+    text-align: left;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.usuario-menu-desplegable a.panel-admin-boton {
+    padding: 10px 12px;
+    color: #fff;
+}
+
+.usuario-menu-desplegable a.panel-admin-boton:hover,
+.usuario-menu-desplegable a.panel-admin-boton:focus-visible {
+    background: #292929;
+    color: #fff;
+}
+
+.cerrar-sesion-boton:hover {
+    background: #e10600;
+    color: #fff;
+}
+
+.usuario-login {
+    display: flex !important;
+    align-items: center;
+    min-height: 48px;
+}
+
+/* Se activa solo en pantallas de 768px o menos (Celulares y Tablets) */
+@media (max-width: 768px) {
+
+    /* 1. Cambiamos las dos listas de horizontal a vertical */
+    .navbar {
+        flex-direction: column; /* Apila la primera lista arriba y la segunda abajo */
+        gap: 10px;               /* Espacio entre la lista de enlaces y la de inicio de sesión */
+        padding: 10px 0;
+    }
+
+    /* 2. Ajustamos los enlaces */
+    .navbar-links {
+        justify-content: center; 
+        flex-wrap: wrap;        
+    }
+
+    .navbar-links a {
+        padding: 8px 10px;       
+        font-size: 0.85rem;      
+    }
+
+    .full-top {
+        font-size: 0.75rem;     
+    }
+
+    #carrito-flotante {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .cart-link {
+        width: 54px;
+        height: 54px;
+    }
+}
