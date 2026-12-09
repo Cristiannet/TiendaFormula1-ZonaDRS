@@ -10,6 +10,7 @@
   const paginacion = document.getElementById('paginacion');
   const sinResultados = document.getElementById('sinResultados');
   const claveProductosAdmin = 'zonaDRSProductos';
+  const API_URL = 'https://backend-tiendaformula1.onrender.com';
 
   let paginaActual = 1;
 
@@ -146,6 +147,35 @@
     });
   }
 
+  // Trae los productos del backend y los pinta con la misma card del administrador
+  function mostrarProductosApi() {
+    fetch(API_URL + '/api/productos')
+      .then(function (respuesta) {
+        if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+        return respuesta.json();
+      })
+      .then(function (productos) {
+        productos.forEach(function (producto) {
+          agregarCategoriaFiltro(producto);
+          const card = crearCardAdmin(Object.assign({}, producto, {
+            codigo: String(producto.id),
+            createdAt: Date.parse(producto.creadoEn),
+            // En la base la ruta va desde la raíz (assets/...); esta página está dos carpetas más abajo
+            imagen: producto.imagen ? '../../' + producto.imagen : ''
+          }));
+          card.dataset.origen = 'api';
+          // "Red Bull Racing" -> "red-bull-racing", igual que los value del filtro de equipos
+          card.dataset.equipo = textoNormalizado(producto.equipo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          card.dataset.equipoId = String(producto.equipoId || '');
+          lista.prepend(card);
+        });
+        mostrar();
+      })
+      .catch(function (error) {
+        console.error('No se pudieron cargar los productos del backend:', error);
+      });
+  }
+
   function obtenerProductos() {
     return Array.from(lista.querySelectorAll('.producto'));
   }
@@ -175,10 +205,27 @@
     });
   }
 
+  // Id del equipo favorito de quien inició sesión, o null si no hay sesión
+  function equipoFavorito() {
+    try {
+      const usuario = JSON.parse(localStorage.getItem('usuarioActivo'));
+      return usuario && usuario.equipoId ? String(usuario.equipoId) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   function ordenar(productos) {
     const criterio = selectOrden.value;
+    const favorito = equipoFavorito();
     const copia = productos.slice();
     copia.sort(function (a, b) {
+      // Primero los del equipo favorito; dentro de cada grupo manda el criterio elegido
+      if (favorito) {
+        const aFavorito = a.dataset.equipoId === favorito ? 0 : 1;
+        const bFavorito = b.dataset.equipoId === favorito ? 0 : 1;
+        if (aFavorito !== bFavorito) return aFavorito - bFavorito;
+      }
       if (criterio === 'recientes') return Number(b.dataset.creado || 0) - Number(a.dataset.creado || 0);
       if (criterio === 'menor') return Number(a.dataset.precio) - Number(b.dataset.precio);
       if (criterio === 'mayor') return Number(b.dataset.precio) - Number(a.dataset.precio);
@@ -266,6 +313,7 @@
   };
 
   mostrarProductosAdmin();
+  mostrarProductosApi();
 
   window.addEventListener('storage', function (evento) {
     if (evento.key === claveProductosAdmin) {

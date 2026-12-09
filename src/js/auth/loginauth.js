@@ -1,8 +1,9 @@
+const API_URL = "https://backend-tiendaformula1.onrender.com";
+
+// La cuenta de administrador vive en la base de datos; aquí solo queda el correo
+// para que nadie lo use en el registro.
 const CUENTA_ADMINISTRADOR = {
-  nombre: "Administrador",
-  correo: "admin@zonadrs.com",
-  password: "F1ZonaDRS!2026",
-  rol: "admin"
+  correo: "admin@zonadrs.com"
 };
 
 // Este código solo se ejecuta si la página tiene el formulario de registro.
@@ -17,12 +18,14 @@ if (formularioRegistro !== null) {
     let nombre = document.getElementById("reg-nombre").value;
     let correo = document.getElementById("reg-correo").value.trim().toLowerCase();
     let telefono = document.getElementById("reg-telefono").value;
-    let equipo = document.getElementById("reg-equipo").value;
+    let direccion = document.getElementById("reg-direccion").value.trim();
+    let selectEquipo = document.getElementById("reg-equipo");
+    let equipo = selectEquipo.value;
     let password = document.getElementById("reg-password").value;
     let confirmar = document.getElementById("reg-confirmar").value;
 
     // Comprueba que ningún campo esté vacío antes de continuar.
-    if (nombre === "" || correo === "" || telefono === "" || equipo === "" || password === "" || confirmar === "") {
+    if (nombre === "" || correo === "" || telefono === "" || direccion === "" || equipo === "" || password === "" || confirmar === "") {
       Avisos.toast("Complete todos los campos", { tipo: 'error' });
       return;
     }
@@ -69,39 +72,55 @@ if (formularioRegistro !== null) {
       return;
     }
 
-    // Carga la lista de usuarios guardada o comienza con un arreglo vacío.
-    let usuarios = JSON.parse(localStorage.getItem("usuarios"));
+    // El backend guarda el equipo favorito por id, así que primero se busca
+    // el id del equipo que tiene el mismo nombre que la opción elegida.
+    let nombreEquipo = selectEquipo.options[selectEquipo.selectedIndex].text;
 
-    if (usuarios === null) {
-      usuarios = [];
-    }
+    fetch(API_URL + "/api/equipos")
+      .then(function (respuesta) {
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+        return respuesta.json();
+      })
+      .then(function (equipos) {
+        let equipoFavorito = null;
 
-    // Evita registrar un correo que ya esté guardado.
-    for (let i = 0; i < usuarios.length; i++) {
-      if (usuarios[i].correo.toLowerCase() === correo) {
-        Avisos.toast("Este correo ya está registrado", { tipo: 'error' });
-        return;
-      }
-    }
+        for (let i = 0; i < equipos.length; i++) {
+          if (equipos[i].nombre.toLowerCase() === nombreEquipo.toLowerCase()) {
+            equipoFavorito = equipos[i].id;
+            break;
+          }
+        }
 
-    // Crea el usuario, lo agrega a la lista y guarda la lista como JSON.
-    let usuario = {
-      nombre: nombre,
-      correo: correo,
-      telefono: telefono,
-      equipo: equipo,
-      password: password,
-      rol: "usuario"
-    };
+        return fetch(API_URL + "/registro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nombre: nombre,
+            correo: correo,
+            contrasena: password,
+            direccion: direccion,
+            telefono: telefono,
+            equipoFavorito: equipoFavorito
+          })
+        });
+      })
+      .then(function (respuesta) {
+        if (respuesta.status === 409) throw new Error("repetido");
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
 
-    usuarios.push(usuario);
-    localStorage.setItem("usuarios", JSON.stringify(usuarios));
-
-    // Confirma el registro y abre el inicio de sesión.
+        // Confirma el registro y abre el inicio de sesión.
         Avisos.toast("Registro exitoso", { tipo: 'exito' });
-    setTimeout(function () {
-      window.location.href = "login.html";
-    }, 1500);
+        setTimeout(function () {
+          window.location.href = "login.html";
+        }, 1500);
+      })
+      .catch(function (error) {
+        if (error.message === "repetido") {
+          Avisos.toast("Este correo ya está registrado", { tipo: 'error' });
+        } else {
+          Avisos.toast("No se pudo conectar con el servidor, intente de nuevo", { tipo: 'error' });
+        }
+      });
   });
 }
 
@@ -129,61 +148,54 @@ if (formularioLogin !== null) {
       return;
     }
 
-    // Carga la lista guardada o usa una lista vacía si todavía no hay usuarios.
-    let usuarios = JSON.parse(localStorage.getItem("usuarios"));
-
-    if (usuarios === null) {
-      usuarios = [];
-    }
-
-    // La cuenta administrativa no se crea desde el formulario de registro.
-    let usuarioEncontrado = null;
-
-    if (correo === CUENTA_ADMINISTRADOR.correo) {
-      if (password === CUENTA_ADMINISTRADOR.password) {
-        usuarioEncontrado = {
-          nombre: CUENTA_ADMINISTRADOR.nombre,
-          correo: CUENTA_ADMINISTRADOR.correo,
-          rol: CUENTA_ADMINISTRADOR.rol
+    // El backend revisa el correo y la contraseña y devuelve un token si son correctos.
+    fetch(API_URL + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correo: correo, contrasena: password })
+    })
+      .then(function (respuesta) {
+        if (respuesta.status === 401) throw new Error("credenciales");
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+        return respuesta.json();
+      })
+      .then(function (datos) {
+        // Se guarda con la misma forma de antes para que el navbar, el carrito
+        // y admin-guard.js sigan funcionando; el token se usa en los pedidos.
+        let usuarioEncontrado = {
+          id: datos.usuario.id,
+          nombre: datos.usuario.nombre,
+          correo: datos.usuario.correo,
+          telefono: datos.usuario.telefono,
+          equipoId: datos.usuario.equipoFavorito,
+          rol: datos.usuario.roles.toUpperCase().includes("ADMIN") ? "admin" : "usuario",
+          token: datos.accessToken
         };
-      }
-    } else {
-      for (let i = 0; i < usuarios.length; i++) {
-        if (usuarios[i].correo.toLowerCase() === correo && usuarios[i].password === password) {
-          usuarioEncontrado = {
-            nombre: usuarios[i].nombre,
-            correo: usuarios[i].correo,
-            telefono: usuarios[i].telefono,
-            equipo: usuarios[i].equipo,
-            rol: "usuario"
-          };
-          break;
+
+        localStorage.setItem("usuarioActivo", JSON.stringify(usuarioEncontrado));
+        Avisos.toast("Bienvenido", { tipo: 'exito' });
+
+        let volverA = sessionStorage.getItem("volverDespuesLogin");
+
+        setTimeout(function () {
+          if (volverA !== null) {
+            sessionStorage.removeItem("volverDespuesLogin");
+            window.location.href = volverA;
+          } else if (usuarioEncontrado.rol === "admin") {
+            window.location.href = "../../pages/admin/dashboard.html";
+          } else {
+            window.location.href = "../../index.html";
+          }
+        }, 1500);
+      })
+      .catch(function (error) {
+        if (error.message === "credenciales") {
+          Avisos.toast("Correo o contraseña incorrectos", { tipo: 'error' });
+        } else {
+          // Render apaga el servidor si nadie lo usa; la primera petición puede tardar o fallar.
+          Avisos.toast("No se pudo conectar con el servidor, intente de nuevo", { tipo: 'error' });
         }
-      }
-    }
-
-    // Guarda la sesión y dirige cada rol a su página inicial.
-    if (usuarioEncontrado !== null) {
-      localStorage.setItem("usuarioActivo", JSON.stringify(usuarioEncontrado));
-      Avisos.toast("Bienvenido", { tipo: 'exito' });
-
-      let volverA = sessionStorage.getItem("volverDespuesLogin");
-
-
-    setTimeout(function () {
-      if (volverA !== null) {
-        sessionStorage.removeItem("volverDespuesLogin");
-        window.location.href = volverA;
-      } else if (usuarioEncontrado.rol === "admin") {
-        window.location.href = "../../pages/admin/dashboard.html";
-      } else {
-        window.location.href = "../../index.html";
-      }
-    }, 1500);
-    } else {
-      // Si no encontró una coincidencia, informa que los datos son incorrectos.
-      Avisos.toast("Correo o contraseña incorrectos", { tipo: 'error' });
-    }
+      });
   });
 }
 
