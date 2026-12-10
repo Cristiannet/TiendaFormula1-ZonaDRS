@@ -241,28 +241,57 @@ body:has(#tema:checked) .tema-oscuro { display: none; }
 
 /*  Responsive  */
 @media (max-width: 768px) {
-  .dash { grid-template-columns: 1fr; }
+  .dash { grid-template-columns: 1fr; min-height: 0; }
 
+  /* En celular la barra lateral pasa a ser una franja: logo e Inicio arriba, secciones abajo */
   .dash-sidebar {
     position: static;
     height: auto;
-    border-right: 0;
-    border-bottom: 4px solid var(--primary);
-    padding: 1rem;
-  }
-
-  .dash-logo-sub { margin-bottom: 1rem; }
-
-  .dash-menu {
     flex-direction: row;
     flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    border-right: 0;
+    border-bottom: 4px solid var(--primary);
+    padding: .85rem 1rem;
   }
 
-  .dash-menu a { font-size: .8rem; padding: .45rem .7rem; }
+  .dash-logo { font-size: 1.35rem; }
+
+  .dash-logo-sub { display: none; }
+
+  .dash-home-link {
+    margin: 0 0 0 auto;
+    padding: .4rem .7rem;
+    font-size: .8rem;
+  }
+
+  .dash-menu {
+    order: 3;
+    flex-basis: 100%;
+    flex-direction: row;
+    gap: .35rem;
+    overflow-x: auto;
+  }
+
+  .dash-menu a {
+    flex: 1;
+    text-align: center;
+    font-size: .8rem;
+    padding: .55rem .6rem;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+
+  .dash-menu a:hover { border-left-color: transparent; border-bottom-color: var(--primary); }
+  .dash-menu a.activo { border-left-color: transparent; border-bottom-color: #FFFFFF; }
 
   .dash-sidebar-pie { display: none; }
 
   .dash-main { padding: 1.25rem 1rem 2.5rem; }
+
+  .dash-top { flex-wrap: wrap; gap: .75rem; }
 
   .dash-title { font-size: 1.75rem; }
 }

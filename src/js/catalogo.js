@@ -9,8 +9,8 @@
   const contador = document.getElementById('contador');
   const paginacion = document.getElementById('paginacion');
   const sinResultados = document.getElementById('sinResultados');
-  const claveProductosAdmin = 'zonaDRSProductos';
-  const API_URL = 'https://backend-tiendaformula1.onrender.com';
+  // Igual que api.js: con localStorage 'zonaDrsApi' se puede probar contra el backend local
+  const API_URL = localStorage.getItem('zonaDrsApi') || 'https://backend-tiendaformula1.onrender.com';
 
   let paginaActual = 1;
 
@@ -36,17 +36,6 @@
     if (texto.includes('red bull')) return 'red-bull-racing';
     const equipos = ['ferrari', 'mclaren', 'mercedes', 'cadillac', 'williams'];
     return equipos.find(function (equipo) { return texto.includes(equipo); }) || '';
-  }
-
-  function cargarProductosAdmin() {
-    try {
-      const datos = JSON.parse(localStorage.getItem(claveProductosAdmin) || '[]');
-      if (!Array.isArray(datos)) throw new Error('El formato guardado no es válido.');
-      return datos;
-    } catch (error) {
-      console.error('No se pudieron cargar los productos del administrador:', error);
-      return [];
-    }
   }
 
   function agregarCategoriaFiltro(producto) {
@@ -129,24 +118,6 @@
     return contenedor;
   }
 
-  function mostrarProductosAdmin() {
-    obtenerProductos().filter(function (producto) {
-      return producto.dataset.origen === 'admin';
-    }).forEach(function (producto) {
-      producto.remove();
-    });
-
-    document.querySelectorAll('[data-categoria-admin]').forEach(function (filtro) {
-      filtro.remove();
-    });
-
-    cargarProductosAdmin().forEach(function (producto) {
-      if (!producto || !producto.nombre || !producto.codigo) return;
-      agregarCategoriaFiltro(producto);
-      lista.prepend(crearCardAdmin(producto));
-    });
-  }
-
   // Trae los productos del backend y los pinta con la misma card del administrador
   function mostrarProductosApi() {
     fetch(API_URL + '/api/productos')
@@ -161,9 +132,12 @@
             codigo: String(producto.id),
             createdAt: Date.parse(producto.creadoEn),
             // En la base la ruta va desde la raíz (assets/...); esta página está dos carpetas más abajo
-            imagen: producto.imagen ? '../../' + producto.imagen : ''
+            // las fotos subidas desde el admin vienen completas (data: o https:) y no llevan prefijo
+            imagen: !producto.imagen ? '' : /^(data:|https?:|blob:)/.test(producto.imagen) ? producto.imagen : '../../' + producto.imagen
           }));
           card.dataset.origen = 'api';
+          // id de la base: el carrito lo usa para armar el pedido
+          card.dataset.id = String(producto.id);
           // "Red Bull Racing" -> "red-bull-racing", igual que los value del filtro de equipos
           card.dataset.equipo = textoNormalizado(producto.equipo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
           card.dataset.equipoId = String(producto.equipoId || '');
@@ -312,16 +286,7 @@
     mostrar();
   };
 
-  mostrarProductosAdmin();
   mostrarProductosApi();
-
-  window.addEventListener('storage', function (evento) {
-    if (evento.key === claveProductosAdmin) {
-      mostrarProductosAdmin();
-      paginaActual = 1;
-      mostrar();
-    }
-  });
 
   mostrar();
 })();

@@ -68,7 +68,7 @@
         </div>
 
         <div class="dash-top-acciones">
-          <span class="dash-fecha">04 nov 2026</span>
+          <span class="dash-fecha" id="fechaHoy"></span>
           <label for="tema" class="tema-toggle" title="Cambiar tema">
             <span class="tema-claro">☀ Claro</span>
             <span class="tema-oscuro">☾ Oscuro</span>
@@ -76,37 +76,30 @@
         </div>
       </header>
 
-      <!--Para cuando se haga el back: TARJETAS DE MÉTRICAS
-        Cuando exista el backend, cada número saldría de la API, por ejemplo:
-          GET /api/productos/count   -> total de productos
-          GET /api/pedidos/count     -> total de pedidos
-          GET /api/pedidos?estado=pendiente
-          GET /api/ventas/resumen?mes=actual
-        Con JS se haría un fetch() y se reemplazaría el texto de cada .kpi-valor (usando su id).
-      -->
+      <!-- Las métricas se calculan en src/js/admin/dashboard.js con los datos del backend -->
       <section class="kpis" aria-label="Métricas principales">
         <article class="kpi kpi-rojo">
           <p class="kpi-label">Productos</p>
-          <p class="kpi-valor" id="totalProductos">128</p>
-          <p class="kpi-nota"><span class="sube">+6</span> este mes</p>
+          <p class="kpi-valor" id="totalProductos">—</p>
+          <p class="kpi-nota" id="notaProductos">&nbsp;</p>
         </article>
 
         <article class="kpi">
           <p class="kpi-label">Pedidos</p>
-          <p class="kpi-valor" id="totalPedidos">342</p>
-          <p class="kpi-nota"><span class="sube">+12%</span> vs. mes anterior</p>
+          <p class="kpi-valor" id="totalPedidos">—</p>
+          <p class="kpi-nota" id="notaPedidos">&nbsp;</p>
         </article>
 
         <article class="kpi">
           <p class="kpi-label">Ventas del mes</p>
-          <p class="kpi-valor" id="ventasMes">$8,4M</p>
-          <p class="kpi-nota"><span class="sube">+8%</span> vs. mes anterior</p>
+          <p class="kpi-valor" id="ventasMes">—</p>
+          <p class="kpi-nota" id="notaVentas">&nbsp;</p>
         </article>
 
         <article class="kpi">
           <p class="kpi-label">Pendientes</p>
-          <p class="kpi-valor" id="pedidosPendientes">17</p>
-          <p class="kpi-nota"><span class="baja">5</span> con más de 3 días</p>
+          <p class="kpi-valor" id="pedidosPendientes">—</p>
+          <p class="kpi-nota" id="notaPendientes">&nbsp;</p>
         </article>
       </section>
 
@@ -120,19 +113,8 @@
               <span class="panel-meta">Últimas 6 semanas</span>
             </div>
 
-            <!--
-              La altura de cada barra se controla con la variable --v (0 a 100).
-              Más adelante JS podría calcular el % con los datos de /api/ventas/semanal
-              y asignarlo así: barra.style.setProperty('--v', porcentaje).
-            -->
-            <div class="barras" role="img" aria-label="Ventas semanales de las últimas 6 semanas">
-              <div class="barra" style="--v: 45"><span>$1,1M</span><small>S1</small></div>
-              <div class="barra" style="--v: 60"><span>$1,4M</span><small>S2</small></div>
-              <div class="barra" style="--v: 52"><span>$1,2M</span><small>S3</small></div>
-              <div class="barra" style="--v: 78"><span>$1,8M</span><small>S4</small></div>
-              <div class="barra" style="--v: 66"><span>$1,5M</span><small>S5</small></div>
-              <div class="barra barra-actual" style="--v: 92"><span>$2,1M</span><small>S6</small></div>
-            </div>
+            <!-- La altura de cada barra se controla con la variable --v (0 a 100) -->
+            <div class="barras" id="barrasVentas" role="img" aria-label="Ventas de las últimas 6 semanas"></div>
           </div>
         </section>
 
@@ -141,22 +123,21 @@
           <div class="panel h-100">
             <div class="panel-head">
               <h2>Estado de pedidos</h2>
-              <span class="panel-meta">342 en total</span>
+              <span class="panel-meta" id="totalEstados"></span>
             </div>
 
-            <!-- Misma idea: --v es el porcentaje que vendría de GET /api/pedidos/estados -->
-            <div class="estado-barra" role="img" aria-label="Distribución de pedidos por estado">
-              <span class="seg seg-entregado" style="--v: 72"></span>
-              <span class="seg seg-enviado" style="--v: 18"></span>
-              <span class="seg seg-pendiente" style="--v: 5"></span>
-              <span class="seg seg-cancelado" style="--v: 5"></span>
+            <div class="estado-barra" id="barraEstados" role="img" aria-label="Distribución de pedidos por estado">
+              <span class="seg seg-entregado" style="--v: 0"></span>
+              <span class="seg seg-enviado" style="--v: 0"></span>
+              <span class="seg seg-pendiente" style="--v: 0"></span>
+              <span class="seg seg-cancelado" style="--v: 0"></span>
             </div>
 
-            <ul class="estado-lista">
-              <li><i class="punto seg-entregado"></i> Entregado <strong>246</strong></li>
-              <li><i class="punto seg-enviado"></i> Enviado <strong>62</strong></li>
-              <li><i class="punto seg-pendiente"></i> Pendiente <strong>17</strong></li>
-              <li><i class="punto seg-cancelado"></i> Cancelado <strong>17</strong></li>
+            <ul class="estado-lista" id="listaEstados">
+              <li><i class="punto seg-entregado"></i> Entregado <strong data-estado="entregado">0</strong></li>
+              <li><i class="punto seg-enviado"></i> Enviado <strong data-estado="enviado">0</strong></li>
+              <li><i class="punto seg-pendiente"></i> Pendiente <strong data-estado="pendiente">0</strong></li>
+              <li><i class="punto seg-cancelado"></i> Cancelado <strong data-estado="cancelado">0</strong></li>
             </ul>
           </div>
         </section>
@@ -169,58 +150,19 @@
               <a href="pedidos.html" class="panel-link">Ver todos →</a>
             </div>
 
-            <!--
-              Esta tabla se llenaría con GET /api/pedidos?limite=5&orden=reciente.
-              Con JS se recorrería la respuesta y se crearía un <tr> por cada pedido
-              (misma estructura de las filas de ejemplo).
-            -->
             <div class="table-responsive">
               <table class="table align-middle mb-0 tabla-dash">
                 <thead>
                   <tr>
                     <th scope="col">#</th>
                     <th scope="col">Cliente</th>
-                    <th scope="col">Producto</th>
+                    <th scope="col" class="d-none d-md-table-cell">Producto</th>
                     <th scope="col">Total</th>
                     <th scope="col">Estado</th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">1042</th>
-                    <td>Thomas</td>
-                    <td>Camiseta Red Bull Verstappen</td>
-                    <td>$30.000</td>
-                    <td><span class="badge text-bg-warning">Pendiente</span></td>
-                  </tr>
-                  <tr>
-                    <th scope="row">1041</th>
-                    <td>Kevyn</td>
-                    <td>Gorra Ferrari Leclerc</td>
-                    <td>$85.000</td>
-                    <td><span class="badge text-bg-info">Enviado</span></td>
-                  </tr>
-                  <tr>
-                    <th scope="row">1040</th>
-                    <td>Jesús</td>
-                    <td>Miniatura McLaren MCL38</td>
-                    <td>$120.000</td>
-                    <td><span class="badge text-bg-success">Entregado</span></td>
-                  </tr>
-                  <tr>
-                    <th scope="row">1039</th>
-                    <td>Laura</td>
-                    <td>Chaqueta Mercedes AMG</td>
-                    <td>$210.000</td>
-                    <td><span class="badge text-bg-success">Entregado</span></td>
-                  </tr>
-                  <tr>
-                    <th scope="row">1038</th>
-                    <td>Andrés</td>
-                    <td>Llavero casco Senna</td>
-                    <td>$25.000</td>
-                    <td><span class="badge text-bg-secondary">Cancelado</span></td>
-                  </tr>
+                <tbody id="ultimosPedidos">
+                  <tr><td colspan="5" class="text-muted">Cargando pedidos...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -230,29 +172,25 @@
         <!-- Columna derecha: stock bajo + más vendidos -->
         <section class="col-12 col-xl-4 d-flex flex-column gap-4">
 
-          <!-- Stock bajo: vendría de GET /api/productos?stock_menor_a=5 -->
+          <!-- Tallas con 3 unidades o menos -->
           <div class="panel">
             <div class="panel-head">
-              <h2>Stock bajo <span class="badge text-bg-danger">3</span></h2>
+              <h2>Stock bajo <span class="badge text-bg-danger" id="contadorStockBajo">0</span></h2>
               <a href="products.html" class="panel-link">Ver productos →</a>
             </div>
-            <ul class="lista-simple">
-              <li>Gorra Aston Martin Alonso <span class="stock stock-critico">2 und.</span></li>
-              <li>Camiseta Williams Sainz <span class="stock">4 und.</span></li>
-              <li>Taza escudería Ferrari <span class="stock">5 und.</span></li>
+            <ul class="lista-simple" id="listaStockBajo">
+              <li class="text-muted">Cargando inventario...</li>
             </ul>
           </div>
 
-          <!-- Más vendidos: vendría de GET /api/productos/mas-vendidos?limite=3 -->
+          <!-- Unidades vendidas en pedidos que no están cancelados -->
           <div class="panel">
             <div class="panel-head">
               <h2>Más vendidos</h2>
-              <span class="panel-meta">Este mes</span>
+              <span class="panel-meta">Unidades</span>
             </div>
-            <ol class="ranking">
-              <li><span class="pos">P1</span> Camiseta Red Bull Verstappen <strong>48</strong></li>
-              <li><span class="pos">P2</span> Gorra Ferrari Leclerc <strong>35</strong></li>
-              <li><span class="pos">P3</span> Gorra McLaren Norris <strong>29</strong></li>
+            <ol class="ranking" id="rankingVendidos">
+              <li class="text-muted">Cargando...</li>
             </ol>
           </div>
 
@@ -262,6 +200,9 @@
     </main>
   </div>
 
+  <script src="../../src/js/api.js"></script>
+  <script src="../../src/js/admin/comun.js"></script>
+  <script src="../../src/js/admin/dashboard.js"></script>
 </body>
 
 </html>

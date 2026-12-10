@@ -86,11 +86,44 @@ main {
     gap: 0.4rem;
 }
 
-/* Solución para colocar PRECIO y STOCK al lado (4to hijo del formulario) */
-.añadir-producto form > div:nth-child(4) {
+/* Stock por talla: una casilla pequeña por cada talla de la base */
+.stock-tallas {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.stock-tallas legend {
+    float: none;
+    width: auto;
+    margin-bottom: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #333333;
+    letter-spacing: 0.5px;
+}
+
+.campos-stock {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.4rem 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 0.5rem;
+}
+
+.campos-stock label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.ayuda-stock {
+    display: block;
+    margin-top: 0.4rem;
+    color: #6c757d;
+    font-size: 0.75rem;
+}
+
+textarea.formulario {
+    resize: vertical;
 }
 
 .dash-main label {
@@ -379,4 +412,30 @@ main {
     .lista-productos {
         padding: 1.25rem 1rem;
     }
+}
+
+/* En celular cada producto es una tarjeta: nombre arriba y precio, stock, estado y botones debajo */
+@media (max-width: 600px) {
+    .tabla-productos { min-width: 0; width: 100%; }
+    .tabla-productos thead { display: none; }
+    .tabla-productos,
+    .tabla-productos tbody { display: block; }
+
+    .tabla-productos tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem 0.75rem;
+        padding: 0.9rem 0;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    .tabla-productos td {
+        display: block;
+        padding: 0;
+        border: 0;
+    }
+
+    .tabla-productos td.col-producto { flex-basis: 100%; }
+    .tabla-productos td.acciones { margin-left: auto; }
 }

@@ -12,23 +12,7 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-  <div id="navbar-container">
-    <div class="full-top">
-      <a href="../../index.html">Envio Gratuito con compras mayores a $150.000</a>
-    </div>
-    <nav class="navbar">
-      <ul class="navbar-links">
-        <li><a href="../../index.html">Inicio</a></li>
-        <li><a href="catalogo.html">Catálogo</a></li>
-        <li><a href="../nosotros.html">Quienes somos</a></li>
-      </ul>
-      <ul class="navbar-links">
-        <li><a href="#">
-          <img src="https://cdn-icons-png.flaticon.com/512/1077/1077063.png" alt="Usuario" class="nav-icon">
-          Iniciar sesion</a></li>
-      </ul>
-    </nav>
-  </div>
+  <div id="navbar-container"></div>
 
   <main class="flex-grow-1">
     <section class="py-5">
@@ -81,7 +65,16 @@
             Este sitio no procesa pagos reales. No ingreses datos de tarjetas o cuentas bancarias.
           </div>
 
-          <form id="formulario-pago">
+          <form id="formulario-pago" novalidate>
+            <fieldset class="mb-4">
+              <legend class="h5 text-dark fw-bold mb-3">Datos de envío</legend>
+              <label for="ciudad-envio" class="form-label">Ciudad</label>
+              <input type="text" class="form-control" id="ciudad-envio" name="ciudad" maxlength="100"
+                autocomplete="address-level2" placeholder="Ej. Barranquilla" required>
+              <div class="invalid-feedback">Escribe la ciudad a donde enviamos el pedido.</div>
+              <small class="text-muted d-block mt-1">Lo enviamos a la dirección que registraste en tu cuenta.</small>
+            </fieldset>
+
             <fieldset>
               <legend class="h5 text-dark fw-bold mb-3">Métodos disponibles</legend>
               <div class="metodos-pago">
@@ -122,6 +115,15 @@
             </div>
           </form>
         </section>
+
+        <!-- Cuando el pedido ya quedó guardado -->
+        <section id="pedido-confirmado" class="pedido-confirmado text-center d-none" aria-live="polite">
+          <div class="pedido-check" aria-hidden="true">&#10003;</div>
+          <h2 class="h3 fw-bold text-dark">¡Pedido recibido!</h2>
+          <p class="mb-1">Tu número de pedido es <strong id="numero-pedido" class="texto-rojo"></strong>.</p>
+          <p id="detalle-pedido-confirmado" class="mb-4"></p>
+          <a href="catalogo.html" class="btn btn-drs">Seguir comprando</a>
+        </section>
       </div>
     </section>
   </main>
@@ -159,6 +161,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../src/js/navbar.js"></script>
+  <script src="../../src/js/api.js"></script>
   <script src="../../src/js/carrito.js"></script>
   <script src="../../src/js/cantidad.js"></script>
 </body>

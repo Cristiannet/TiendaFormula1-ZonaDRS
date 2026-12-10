@@ -59,7 +59,7 @@
     <!-- Barra de búsqueda -->
     <div class="card border-0 shadow-sm mb-4">
       <div class="card-body">
-        <form action="#" method="GET" role="search">
+        <form id="form-filtros-pedidos" role="search">
           <div class="row g-2 align-items-end">
             <div class="col-12 col-md-6 col-lg-7">
               <label for="buscar" class="form-label fw-semibold">Buscar pedido</label>
@@ -73,11 +73,11 @@
                 <option value="pendiente">Pendiente</option>
                 <option value="enviado">Enviado</option>
                 <option value="entregado">Entregado</option>
-
+                <option value="cancelado">Cancelado</option>
               </select>
             </div>
             <div class="col-6 col-md-3 col-lg-3 d-flex gap-2">
-              <button type="submit" class="btn btn-danger flex-fill">Buscar</button>
+              <button type="button" id="btn-recargar" class="btn btn-danger flex-fill">Actualizar</button>
               <button type="reset" class="btn btn-outline-dark flex-fill">Limpiar</button>
             </div>
           </div>
@@ -85,93 +85,70 @@
       </div>
     </div>
 
-    <!-- Tabla de pedidos -->
+    <!-- Tabla de pedidos (se llena con GET /api/pedidos) -->
     <div class="card border-0 shadow-sm">
       <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
         <h2 class="h5 mb-0">Pedidos</h2>
-        <span class="badge text-bg-danger">5 resultados</span>
+        <span class="badge text-bg-danger" id="contador-pedidos">0 resultados</span>
       </div>
 
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 tabla-pedidos">
           <thead class="table-dark">
             <tr>
               <th scope="col">#</th>
               <th scope="col">Cliente</th>
-              <th scope="col">Numero</th>
-              <th scope="col">Correo</th>
-              <th scope="col">Direccion</th>
-              <th scope="col">Producto</th>
-              <th scope="col" class="text-center">Cant.</th>
+              <th scope="col">Envío</th>
+              <th scope="col">Productos</th>
               <th scope="col">Total</th>
               <th scope="col">Estado</th>
               <th scope="col">Fecha</th>
               <th scope="col" class="text-end">Acciones</th>
             </tr>
           </thead>
-          <tbody>
-            <!--  -->
-            <tr>
-              <th scope="row">1</th>
-              <td>Thomas</td>
-              <td>123456789</td>
-              <td>thomas@gmail.com</td>
-              <td>direccion cualquiersa</td>
-              <td>Camiseta amx verstapen</td>
-              <td class="text-center">1</td>
-              <td>$30000</td>
-              <td><span class="badge text-bg-warning">Pendiente</span></td>
-              <td>04/11/2026</td>
-              <td class="text-end text-nowrap">
-                <button type="button" class="btn btn-sm btn-dark" data-bs-toggle="modal"
-                  data-bs-target="#modalEditar1">Editar</button>
-              </td>
-            </tr>
-          </tbody>
+          <tbody id="lista-pedidos"></tbody>
         </table>
       </div>
-
-
-
+      <p id="estado-pedidos" class="text-center text-muted py-4 mb-0" role="status">Cargando pedidos...</p>
     </div>
 
   </main>
   </div>
 
 
-  <!--MODALES DE EDICIÓN-->
-
-
-  <div class="modal fade" id="modalEditar1" tabindex="-1" aria-labelledby="tituloEditar1" aria-hidden="true">
+  <!-- Modal para cambiar el estado (sirve para cualquier pedido) -->
+  <div class="modal fade" id="modalEditarPedido" tabindex="-1" aria-labelledby="tituloEditarPedido" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header bg-dark text-white">
-          <h2 class="modal-title h5" id="tituloEditar1">Editar pedido #1</h2>
+          <h2 class="modal-title h5" id="tituloEditarPedido">Editar pedido</h2>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
         </div>
         <div class="modal-body">
-          <form id="formEditar1" action="#" method="POST">
-            <div>
-              <label for="estado1" class="form-label">Estado</label>
-              <select class="form-select" id="estado1" name="estado" required>
-                <option value="pendiente" selected>Pendiente</option>
-                <option value="enviado">Enviado</option>
-                <option value="entregado">Entregado</option>
-                <option value="cancelado">Cancelado</option>
-              </select>
-            </div>
+          <form id="formEditarPedido">
+            <label for="estadoPedido" class="form-label">Estado</label>
+            <select class="form-select" id="estadoPedido" name="estado" required>
+              <option value="pendiente">Pendiente</option>
+              <option value="enviado">Enviado</option>
+              <option value="entregado">Entregado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+            <p class="small text-muted mt-2 mb-0">Si lo cancelas, las unidades vuelven al inventario y ya no se puede reabrir.</p>
+            <p id="errorEditarPedido" class="text-danger small mt-2 mb-0" role="alert"></p>
           </form>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" form="formEditar1" class="btn btn-danger">Guardar cambios</button>
+          <button type="submit" form="formEditarPedido" class="btn btn-danger" id="btnGuardarPedido">Guardar cambios</button>
         </div>
       </div>
     </div>
   </div>
 
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../src/js/api.js"></script>
+  <script src="../../src/js/admin/comun.js"></script>
+  <script src="../../src/js/admin/pedidos.js"></script>
 </body>
 
 </html>

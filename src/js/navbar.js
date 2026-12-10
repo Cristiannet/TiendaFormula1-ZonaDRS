@@ -25,7 +25,7 @@ function leerUsuarioActivoNavbar() {
 
 function actualizarUsuarioNavbar() {
     const navbarContainer = document.getElementById("navbar-container");
-    const itemUsuario = navbarContainer && navbarContainer.querySelector(".navbar-links:last-child li");
+    const itemUsuario = navbarContainer && navbarContainer.querySelector(".navbar-usuario li");
     if (!itemUsuario) {
         return;
     }
@@ -80,6 +80,63 @@ function actualizarUsuarioNavbar() {
     });
 }
 
+// Resalta el enlace de la página en la que está el usuario
+function marcarPaginaActual(navbarContainer) {
+    const actual = window.location.pathname.replace(/\/$/, "/index.html");
+    navbarContainer.querySelectorAll(".navbar-links a[href]").forEach(enlace => {
+        const ruta = new URL(enlace.href).pathname.replace(/\/$/, "/index.html");
+        if (ruta === actual) {
+            enlace.setAttribute("aria-current", "page");
+        }
+    });
+}
+
+// En celular el menú se esconde detrás del botón de tres rayas
+function activarHamburguesa(navbarContainer) {
+    const boton = navbarContainer.querySelector(".navbar-hamburguesa");
+    const menu = navbarContainer.querySelector(".navbar-menu");
+    if (!boton || !menu) {
+        return;
+    }
+
+    function cerrar() {
+        menu.classList.remove("abierto");
+        boton.classList.remove("abierto");
+        boton.setAttribute("aria-expanded", "false");
+        boton.setAttribute("aria-label", "Abrir menú");
+    }
+
+    boton.addEventListener("click", evento => {
+        evento.stopPropagation();
+        const abierto = menu.classList.toggle("abierto");
+        boton.classList.toggle("abierto", abierto);
+        boton.setAttribute("aria-expanded", String(abierto));
+        boton.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+    });
+
+    menu.addEventListener("click", evento => {
+        if (evento.target.closest("a")) {
+            cerrar();
+        }
+    });
+
+    document.addEventListener("click", evento => {
+        if (!navbarContainer.contains(evento.target)) {
+            cerrar();
+        }
+    });
+
+    document.addEventListener("keydown", evento => {
+        if (evento.key === "Escape" && menu.classList.contains("abierto")) {
+            cerrar();
+            boton.focus();
+        }
+    });
+
+    // Si pasan de celular a pantalla grande con el menú abierto, se cierra solo
+    window.matchMedia("(min-width: 769px)").addEventListener("change", cerrar);
+}
+
 document.addEventListener("DOMContentLoaded",() => {
     const navbarContainer = document.getElementById("navbar-container");
 
@@ -108,6 +165,8 @@ document.addEventListener("DOMContentLoaded",() => {
                 }
             });
             navbarContainer.replaceChildren(plantilla.content);
+            marcarPaginaActual(navbarContainer);
+            activarHamburguesa(navbarContainer);
             actualizarUsuarioNavbar();
         })
         .catch(error =>

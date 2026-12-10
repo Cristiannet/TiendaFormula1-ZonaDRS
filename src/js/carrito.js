@@ -4,7 +4,8 @@
 // Las gorras se agrupan con contador; los demás productos se agregan uno por línea y cada línea elige su talla
 const CLAVE_CARRITO = 'carritoZonaDRS';
 const MAX_CANTIDAD = 10;
-const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+// Se usan solo si no se pudo leer el inventario del backend
+const TALLAS_POR_DEFECTO = ['S', 'M', 'L', 'XL'];
 const URL_LOGIN = new URL('../../pages/auth/login.html', document.currentScript.src).href;
 
 function obtenerUsuarioActivo() {
@@ -131,7 +132,7 @@ function contarUnidades(carrito) {
 
 // ---------- alertas de Bootstrap ----------
 
-function mostrarAlerta(tipo, mensaje) {
+function mostrarAlerta(tipo, mensaje, imagen) {
   let zona = document.getElementById('zona-alertas');
   if (!zona) {
     zona = document.createElement('div');
@@ -142,17 +143,18 @@ function mostrarAlerta(tipo, mensaje) {
   const alerta = document.createElement('div');
   alerta.className = 'alert alert-' + tipo + ' alert-dismissible fade show shadow-sm';
   alerta.setAttribute('role', 'alert');
-  alerta.innerHTML = escaparTexto(mensaje) +
+  alerta.innerHTML = (imagen ? '<img class="aviso-imagen" src="' + escaparTexto(imagen) + '" alt="">' : '') +
+    '<span>' + escaparTexto(mensaje) + '</span>' +
     '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>';
   zona.appendChild(alerta);
 
-  // se quita sola a los 3 segundos
+  // se quita sola a los 3 segundos (los errores duran un poco más para alcanzar a leerlos)
   setTimeout(function () {
     alerta.classList.remove('show');
     setTimeout(function () {
       alerta.remove();
     }, 200);
-  }, 3000);
+  }, tipo === 'danger' || tipo === 'warning' ? 5000 : 3000);
 }
 
 // ---------- agregar y eliminar ----------
@@ -208,14 +210,28 @@ function agregarAlCarrito(producto) {
 
   guardarCarrito(carrito);
   actualizarVista();
-  abrirMiniCarrito();
-  mostrarAlerta('success', 'Agregaste "' + producto.nombre + '" al carrito.');
+  animarBotonCarrito();
+  // En celular el desplegable taparía la pantalla; basta con el aviso de arriba y el contador
+  if (window.matchMedia('(min-width: 769px)').matches) {
+    abrirMiniCarrito();
+  }
+  mostrarAlerta('success', 'Agregaste "' + producto.nombre + '" al carrito.', producto.imagen);
+}
+
+function animarBotonCarrito() {
+  const boton = document.querySelector('#carrito-flotante .cart-link');
+  if (!boton) {
+    return;
+  }
+  boton.classList.remove('rebote');
+  void boton.offsetWidth; // reinicia la animación si agregan varios seguidos
+  boton.classList.add('rebote');
 }
 
 function cambiarTalla(linea, talla) {
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, linea);
-  if (!producto || TALLAS.indexOf(talla) === -1) {
+  if (!producto || tallasParaLinea(producto).indexOf(talla) === -1) {
     return;
   }
   producto.talla = talla;
@@ -225,7 +241,7 @@ function cambiarTalla(linea, talla) {
 
 function lineasSinTalla(carrito) {
   return carrito.filter(function (item) {
-    return !esGorra(item) && !item.talla;
+    return !esGorra(item) && tallasParaLinea(item).indexOf(item.talla) === -1;
   }).length;
 }
 
@@ -403,14 +419,26 @@ function dibujarCarrito() {
   const vacio = document.getElementById('carrito-vacio');
   const contenido = document.getElementById('carrito-contenido');
 
+  const confirmado = document.getElementById('pedido-confirmado');
+  const pasarela = document.getElementById('pasarela-pago');
   if (carrito.length === 0) {
-    vacio.classList.remove('d-none');
+    // si se acaba de confirmar un pedido se deja ver el mensaje de confirmación
+    vacio.classList.toggle('d-none', confirmado && !confirmado.classList.contains('d-none'));
     contenido.classList.add('d-none');
+    if (pasarela) {
+      pasarela.classList.add('d-none');
+    }
     return;
   }
 
   vacio.classList.add('d-none');
-  contenido.classList.remove('d-none');
+  if (confirmado) {
+    confirmado.classList.add('d-none');
+  }
+  // mientras la pasarela está abierta el carrito se queda escondido
+  if (!pasarela || pasarela.classList.contains('d-none')) {
+    contenido.classList.remove('d-none');
+  }
 
   let html = '';
   carrito.forEach(function (producto) {
@@ -423,12 +451,16 @@ function dibujarCarrito() {
           '<button type="button" class="btn btn-outline-dark" data-accion="mas" data-id="' + producto.linea + '" aria-label="Aumentar cantidad">+</button>' +
         '</div>';
     } else {
-      let opciones = '<option value="" disabled' + (producto.talla ? '' : ' selected') + '>Elige talla</option>';
-      TALLAS.forEach(function (talla) {
-        opciones += '<option value="' + talla + '"' + (producto.talla === talla ? ' selected' : '') + '>' + talla + '</option>';
+      const tallas = tallasParaLinea(producto);
+      // si la talla guardada ya no tiene stock, se pide elegir otra
+      const tallaValida = tallas.indexOf(producto.talla) !== -1 ? producto.talla : '';
+      let opciones = '<option value="" disabled' + (tallaValida ? '' : ' selected') + '>' +
+        (tallas.length === 0 ? 'Agotado' : 'Elige talla') + '</option>';
+      tallas.forEach(function (talla) {
+        opciones += '<option value="' + talla + '"' + (tallaValida === talla ? ' selected' : '') + '>' + talla + '</option>';
       });
       control = '<label class="form-label small mb-1" for="talla-' + producto.linea + '">Talla</label>' +
-        '<select class="form-select form-select-sm select-talla' + (producto.talla ? '' : ' is-invalid') + '" id="talla-' + producto.linea + '" data-id="' + producto.linea + '">' +
+        '<select class="form-select form-select-sm select-talla' + (tallaValida ? '' : ' is-invalid') + '" id="talla-' + producto.linea + '" data-id="' + producto.linea + '">' +
           opciones +
         '</select>';
     }
@@ -475,6 +507,136 @@ function abrirPasarelaPago() {
 function volverAlCarrito() {
   document.getElementById('pasarela-pago').classList.add('d-none');
   document.getElementById('carrito-contenido').classList.remove('d-none');
+}
+
+// ---------- inventario del backend ----------
+// En la página del carrito se lee el catálogo para saber qué tallas tiene cada producto
+// y cuánto stock queda. También sirve para armar el pedido con los id de la base.
+let catalogo = null;
+let catalogoCargando = null;
+
+function textoComparable(texto) {
+  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+// Las tarjetas del catálogo guardan el id de la base; las del inicio solo traen el nombre
+function productoDeLinea(linea) {
+  if (!catalogo) {
+    return null;
+  }
+  const porId = /^\d+$/.test(String(linea.id)) && catalogo.productos.find(function (p) {
+    return String(p.id) === String(linea.id);
+  });
+  return porId || catalogo.productos.find(function (p) {
+    return textoComparable(p.nombre) === textoComparable(linea.nombre);
+  }) || null;
+}
+
+// Tallas con stock de ese producto, en el orden de la tienda (S, M, L, XL...)
+function inventarioDeLinea(linea) {
+  const producto = productoDeLinea(linea);
+  return producto && catalogo.inventario[producto.id] ? catalogo.inventario[producto.id] : null;
+}
+
+function tallasParaLinea(linea) {
+  const inventario = inventarioDeLinea(linea);
+  if (!inventario) {
+    return TALLAS_POR_DEFECTO;
+  }
+  return inventario.filter(function (t) { return t.stock > 0; }).map(function (t) { return t.nombre; });
+}
+
+function cargarCatalogo() {
+  if (typeof ZonaApi === 'undefined') {
+    return Promise.reject(new Error('Falta api.js en esta página.'));
+  }
+  if (catalogoCargando) {
+    return catalogoCargando;
+  }
+  catalogoCargando = Promise.all([ZonaApi.pedir('/api/productos'), ZonaApi.pedir('/api/tallas')])
+    .then(function (respuestas) {
+      const productos = respuestas[0];
+      const tallas = respuestas[1];
+      catalogo = { productos: productos, inventario: {} };
+
+      // Solo se consulta el inventario de los productos que están en el carrito
+      const ids = [];
+      obtenerCarrito().forEach(function (linea) {
+        const producto = productoDeLinea(linea);
+        if (producto && ids.indexOf(producto.id) === -1) {
+          ids.push(producto.id);
+        }
+      });
+
+      return Promise.all(ids.map(function (id) {
+        return ZonaApi.pedir('/api/productos/' + id + '/tallas').then(function (filas) {
+          catalogo.inventario[id] = filas.map(function (fila) {
+            const talla = tallas.find(function (t) { return t.id === fila.id.tallaId; });
+            return {
+              tallaId: fila.id.tallaId,
+              nombre: talla ? talla.nombre : String(fila.id.tallaId),
+              orden: talla ? talla.orden : 0,
+              stock: fila.stock
+            };
+          }).sort(function (a, b) { return a.orden - b.orden; });
+        });
+      }));
+    })
+    .then(function () {
+      dibujarCarrito();
+      return catalogo;
+    })
+    .catch(function (error) {
+      catalogoCargando = null; // se vuelve a intentar al confirmar la compra
+      throw error;
+    });
+  return catalogoCargando;
+}
+
+// Convierte el carrito en el pedido que espera el backend y revisa el stock antes de enviarlo
+function armarPedido(carrito) {
+  const cantidades = {};
+  const errores = [];
+
+  carrito.forEach(function (linea) {
+    const producto = productoDeLinea(linea);
+    if (!producto) {
+      errores.push('"' + linea.nombre + '" ya no está en el catálogo. Quítalo del carrito.');
+      return;
+    }
+    const inventario = catalogo.inventario[producto.id] || [];
+    // las gorras no eligen talla: usan la única que tienen (talla Única)
+    const talla = esGorra(linea) ? inventario[0] : inventario.find(function (t) { return t.nombre === linea.talla; });
+    if (!talla) {
+      errores.push('"' + linea.nombre + '" no tiene la talla ' + (linea.talla || 'elegida') + '.');
+      return;
+    }
+    const llave = producto.id + '-' + talla.tallaId;
+    if (!cantidades[llave]) {
+      cantidades[llave] = {
+        productoId: producto.id, tallaId: talla.tallaId, cantidad: 0,
+        precio: producto.precio, nombre: producto.nombre, talla: talla
+      };
+    }
+    cantidades[llave].cantidad += linea.cantidad;
+  });
+
+  const detalles = Object.keys(cantidades).map(function (llave) { return cantidades[llave]; });
+  detalles.forEach(function (d) {
+    if (d.cantidad > d.talla.stock) {
+      errores.push(d.talla.stock === 0
+        ? '"' + d.nombre + '" se agotó en talla ' + d.talla.nombre + '.'
+        : 'Solo quedan ' + d.talla.stock + ' de "' + d.nombre + '" en talla ' + d.talla.nombre + '.');
+    }
+  });
+
+  return {
+    errores: errores,
+    detalles: detalles.map(function (d) {
+      // el backend toma el precio de la base; se manda por compatibilidad con la versión anterior
+      return { productoId: d.productoId, tallaId: d.tallaId, cantidad: d.cantidad, precioUnitario: d.precio };
+    })
+  };
 }
 
 // ---------- eventos ----------
@@ -559,23 +721,79 @@ document.addEventListener('DOMContentLoaded', function () {
     formularioPago.addEventListener('submit', function (evento) {
       evento.preventDefault();
       const metodoSeleccionado = formularioPago.querySelector('input[name="metodo-pago"]:checked');
+      const campoCiudad = document.getElementById('ciudad-envio');
+      const ciudad = campoCiudad.value.trim();
       const carrito = obtenerCarrito();
-      if (!metodoSeleccionado || carrito.length === 0) {
+      if (carrito.length === 0) {
         return;
       }
+      campoCiudad.classList.toggle('is-invalid', ciudad === '');
+      if (ciudad === '') {
+        campoCiudad.focus();
+        return;
+      }
+      if (!metodoSeleccionado) {
+        mostrarAlerta('warning', 'Selecciona un método de pago.');
+        return;
+      }
+
       const nombreMetodo = metodoSeleccionado.parentElement.querySelector('strong').textContent;
-      const totalCompra = formatearPrecio(calcularTotal(carrito));
-      guardarCarrito([]);
-      document.getElementById('pasarela-pago').classList.add('d-none');
-      formularioPago.reset();
+      const textoBoton = botonConfirmarPedido.textContent;
       botonConfirmarPedido.disabled = true;
-      ayudaMetodoPago.textContent = 'Selecciona un método de pago para continuar.';
-      actualizarVista();
-      mostrarAlerta('success', '¡Compra completada con éxito! Método de pago: ' + nombreMetodo + '. Total: ' + totalCompra + '.');
+      botonConfirmarPedido.textContent = 'Registrando pedido...';
+
+      cargarCatalogo()
+        .then(function () {
+          const pedido = armarPedido(carrito);
+          if (pedido.errores.length > 0) {
+            throw new Error(pedido.errores.join(' '));
+          }
+          return ZonaApi.pedir('/api/pedidos', {
+            method: 'POST',
+            // el usuario real sale del token; usuarioId se manda por compatibilidad con la versión anterior
+            body: JSON.stringify({ usuarioId: ZonaApi.usuarioActivo().id, ciudad: ciudad, detalles: pedido.detalles })
+          });
+        })
+        .then(function (pedidoGuardado) {
+          guardarCarrito([]);
+          formularioPago.reset();
+          ayudaMetodoPago.textContent = 'Selecciona un método de pago para continuar.';
+          document.getElementById('pasarela-pago').classList.add('d-none');
+
+          const confirmado = document.getElementById('pedido-confirmado');
+          document.getElementById('numero-pedido').textContent = '#' + pedidoGuardado.id;
+          document.getElementById('detalle-pedido-confirmado').textContent =
+            'Total: ' + formatearPrecio(Number(pedidoGuardado.total)) + ' · Pago: ' + nombreMetodo +
+            ' · Envío a ' + pedidoGuardado.ciudad + '.';
+          confirmado.classList.remove('d-none');
+          actualizarVista();
+          confirmado.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        })
+        .catch(function (error) {
+          mostrarAlerta('danger', error.message);
+          // el inventario pudo cambiar: se vuelve a leer para mostrar las tallas al día
+          catalogoCargando = null;
+          cargarCatalogo().catch(function () {});
+          botonConfirmarPedido.disabled = false;
+        })
+        .finally(function () {
+          botonConfirmarPedido.textContent = textoBoton;
+        });
+    });
+
+    document.getElementById('ciudad-envio').addEventListener('input', function (evento) {
+      evento.target.classList.remove('is-invalid');
     });
   }
 
   actualizarVista();
+
+  // En la página del carrito se traen las tallas y el stock reales
+  if (document.getElementById('lista-carrito') && obtenerCarrito().length > 0) {
+    cargarCatalogo().catch(function (error) {
+      console.error('No se pudo leer el inventario:', error);
+    });
+  }
 
 });
 

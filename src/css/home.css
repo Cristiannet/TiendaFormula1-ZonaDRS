@@ -104,11 +104,17 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--f1-white); outl
 @media (max-width: 991px) {
   .hero-img { display: none; }
   .champion-text { padding: 3rem 1.5rem; }
-  .new-grid { grid-template-columns: 1fr 1fr; }
+  /* filas a la medida de cada tarjeta: con 1fr todas copiaban la altura de la destacada */
+  .new-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; }
   .new-card.featured { grid-column: span 2; grid-row: auto; }
+  .new-card.featured .new-img { aspect-ratio: 16/10; }
 }
 @media (max-width: 575px) {
   .new-grid { grid-template-columns: 1fr; }
   .new-card.featured { grid-column: auto; }
+  .new-card.featured .new-img { aspect-ratio: 1/1; }
+  .new-img { width: 40%; min-height: 160px; }
+  .new-body { padding: 1rem; }
+  .new-price { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

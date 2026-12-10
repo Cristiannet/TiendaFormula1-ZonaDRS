@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="../../src/css/products.css">
     <link rel="stylesheet" href="../../src/css/sidebar.css">
     <script src="../../src/js/auth/admin-guard.js"></script>
+    <script src="../../src/js/api.js" defer></script>
     <script src="../../src/js/products.js" defer></script>
     <title>Productos - Zona DRS</title>
   <script src="../../src/js/navbar.js"></script>
@@ -66,50 +67,43 @@
                 <form id="form-producto">
                     <div class="nombre">
                         <label for="nombre">NOMBRE</label>
-                        <input type="text" class="formulario" id="nombre" name="nombre" placeholder="Ej. Chaqueta Red Bull" required>
+                        <input type="text" class="formulario" id="nombre" name="nombre" placeholder="Ej. Chaqueta Red Bull" maxlength="150" required>
                     </div>
 
                     <div class="nombre">
-                        <label for="codigo">CODIGO</label>
-                        <input type="text" class="formulario" id="codigo" name="codigo" placeholder="Ej. COL-F1-001" required>
+                        <label for="descripcion">DESCRIPCIÓN</label>
+                        <textarea class="formulario" id="descripcion" name="descripcion" rows="2" placeholder="Opcional"></textarea>
                     </div>
 
                     <div class="nombre">
                         <label for="categoria">CATEGORIA</label>
                         <select class="formulario" id="categoria" name="categoria" required>
-                            <option value="" disabled selected>Selecciona una categoría</option>
-                            <option value="camisetas">Camisetas</option>
-                            <option value="gorras">Gorras</option>
-                            <option value="chaquetas">Chaquetas</option>
-                            <option value="coleccionables">Coleccionables</option>
-                            <option value="accesorios">Accesorios</option>
+                            <option value="" disabled selected>Cargando categorías...</option>
                         </select>
                     </div>
 
                     <div class="nombre">
                         <label for="equipo">EQUIPO</label>
-                        <select class="formulario" id="equipo" name="equipo" required>
-                            <option value="" disabled selected>Selecciona un equipo</option>
-                            <option value="ferrari">Ferrari</option>
-                            <option value="red-bull-racing">Red Bull Racing</option>
-                            <option value="mclaren">McLaren</option>
-                            <option value="mercedes">Mercedes</option>
-                            <option value="cadillac">Cadillac</option>
-                            <option value="williams">Williams</option>
+                        <select class="formulario" id="equipo" name="equipo">
+                            <option value="">Sin equipo</option>
                         </select>
                     </div>
 
-                    <div class="nombre campos-numericos">
+                    <div class="nombre">
                         <label for="precio">PRECIO (COP)</label>
-                        <input type="number" class="formulario" id="precio" name="precio" placeholder="389000" min="0" step="1" required>
-
-                        <label for="stock">STOCK</label>
-                        <input type="number" class="formulario" id="stock" name="stock" placeholder="10" min="0" step="1" required>
+                        <input type="number" class="formulario" id="precio" name="precio" placeholder="389000" min="1" step="1" required>
                     </div>
+
+                    <!-- Una casilla por talla de la base (S, M, L, XL, Unica). Vacía = no se vende en esa talla -->
+                    <fieldset class="nombre stock-tallas">
+                        <legend>STOCK POR TALLA</legend>
+                        <div id="campos-stock" class="campos-stock"></div>
+                        <small class="ayuda-stock">Las gorras usan la talla Unica. Deja vacías las tallas que no vendes.</small>
+                    </fieldset>
 
                     <div class="nombre">
                         <label for="etiqueta">ETIQUETA</label>
-                        <input type="text" class="formulario" id="etiqueta" name="etiqueta" placeholder="Ej. Bestseller">
+                        <input type="text" class="formulario" id="etiqueta" name="etiqueta" placeholder="Ej. Bestseller" maxlength="50">
                     </div>
 
                     <div class="nombre">
@@ -121,7 +115,7 @@
                     </div>
 
                     <div class="imagen">
-                        <label for="imagen">IMAGEN</label>
+                        <label for="imagen">IMAGEN (OBLIGATORIA)</label>
                         <input type="file" class="formulario" id="imagen" name="imagen" accept="image/*">
                         <img id="vista-previa" class="vista-previa" alt="Vista previa del producto" hidden>
                     </div>
@@ -140,7 +134,7 @@
                         <h2 class="titulo-productos">PRODUCTOS F1</h2>
                     </div>
                     <div class="buscador-container">
-                        <input type="search" placeholder="Buscar por nombre o SKU" class="input-buscar" id="buscador">
+                        <input type="search" placeholder="Buscar por nombre o categoría" class="input-buscar" id="buscador">
                     </div>
                 </div>
 
@@ -157,7 +151,7 @@
                     </thead>
                     <tbody id="lista-productos"></tbody>
                 </table>
-                <p id="estado-lista" class="estado-lista">Todavía no hay productos. Agrega el primero con el formulario.</p>
+                <p id="estado-lista" class="estado-lista">Cargando productos...</p>
             </section>
         </section>
     </main>
