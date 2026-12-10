@@ -41,21 +41,11 @@ if (formularioRegistro !== null) {
       return;
     }
 
-    // Revisa con un ciclo si la contraseña tiene una mayúscula y un carácter especial.
-    let tieneMayuscula = false;
-    let tieneEspecial = false;
-    let mayusculas = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
-    let caracteresEspeciales = "*!@#$%&._-";
-
-    for (let i = 0; i < password.length; i++) {
-      if (mayusculas.includes(password[i])) {
-        tieneMayuscula = true;
-      }
-
-      if (caracteresEspeciales.includes(password[i])) {
-        tieneEspecial = true;
-      }
-    }
+    // Revisa si la contraseña tiene una mayúscula y un carácter especial.
+    // Son las mismas reglas de validaciones.js: cualquier símbolo cuenta como especial
+    // (todo lo que no sea letra, número o espacio).
+    let tieneMayuscula = /\p{Lu}/u.test(password);
+    let tieneEspecial = /[^\p{L}\p{N}\s]/u.test(password);
 
     // Detiene el registro y explica cuál requisito de contraseña falta.
     if (tieneMayuscula === false) {

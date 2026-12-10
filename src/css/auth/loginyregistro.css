@@ -448,3 +448,109 @@ a:focus-visible, button:focus-visible {
 .auth-alert[hidden] {
   display: none;
 }
+
+/* ---------- Ayudas de validaciones.js ---------- */
+
+.campo-mensaje {
+  display: block;
+  margin-top: .35rem;
+  font-size: .85rem;
+  color: var(--text-gray);
+}
+.campo-mensaje-error { color: var(--f1-red); font-weight: 600; }
+.campo-mensaje-ok { color: var(--ok-green); font-weight: 600; }
+.campo-mensaje[hidden] { display: none; }
+
+.auth-card .form-control.input-error,
+.auth-card .form-select.input-error { border-color: var(--f1-red); }
+.auth-card .form-control.input-ok,
+.auth-card .form-select.input-ok { border-color: var(--ok-green); }
+
+.campo-ayuda {
+  display: block;
+  margin-top: .3rem;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--f1-red-dark);
+}
+
+.sacudir { animation: sacudir .35s; }
+@keyframes sacudir {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+/* Botones con dominios de correo */
+.sugerencias { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.sugerencia {
+  padding: .2rem .6rem;
+  border: 1px solid var(--border-gray);
+  border-radius: 999px;
+  background: var(--light-gray);
+  font-size: .8rem;
+}
+.sugerencia:hover { border-color: var(--f1-red); color: var(--f1-red); }
+
+/* Barra de avance del registro */
+.progreso { margin-bottom: 1.2rem; }
+.progreso-texto { margin: 0 0 .4rem; font-size: .9rem; font-weight: 600; }
+.progreso-pista {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-gray);
+  overflow: hidden;
+}
+.progreso-relleno {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--f1-red);
+  transition: width .3s;
+}
+.progreso.completo .progreso-relleno { background: var(--ok-green); }
+.progreso-siguiente {
+  margin-top: .4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: .85rem;
+  color: var(--f1-red);
+  text-decoration: underline;
+}
+.progreso-siguiente:disabled { color: var(--ok-green); text-decoration: none; }
+
+/* Medidor de seguridad de la contraseña */
+.fuerza { display: flex; align-items: center; gap: .3rem; margin-top: .45rem; }
+.fuerza[hidden] { display: none; }
+.fuerza span { flex: 1; height: 5px; border-radius: 999px; background: var(--border-gray); }
+.fuerza-texto { margin-left: .3rem; font-size: .8rem; font-style: normal; color: var(--text-gray); white-space: nowrap; }
+.fuerza[data-nivel="1"] span:nth-child(-n+1) { background: var(--f1-red); }
+.fuerza[data-nivel="2"] span:nth-child(-n+2) { background: #f0a500; }
+.fuerza[data-nivel="3"] span:nth-child(-n+3) { background: var(--ok-green); }
+.fuerza[data-nivel="4"] span:nth-child(-n+4) { background: var(--ok-green); }
+
+/* Resumen de errores al enviar */
+.resumen {
+  margin-bottom: 1.2rem;
+  padding: .8rem 1rem;
+  border-left: 6px solid var(--f1-red);
+  border-radius: 8px;
+  background: #fff1f0;
+}
+.resumen-titulo { margin: 0 0 .3rem; font-weight: 600; }
+.resumen-lista { margin: 0; padding-left: 1.2rem; }
+.resumen-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f1-red-dark);
+  text-decoration: underline;
+}
+.resumen-lista li.resuelto .resumen-enlace { color: var(--ok-green); text-decoration: line-through; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sacudir { animation: none; }
+  .progreso-relleno { transition: none; }
+}

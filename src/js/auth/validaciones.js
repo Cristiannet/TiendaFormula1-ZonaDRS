@@ -3,6 +3,78 @@
 // (guías, sugerencias, correcciones automáticas) y no solo avisarle cuando ya falló.
 // Necesita avisos.js cargado antes.
 
+// ---------- Mensajes debajo de cada campo ----------
+// Cada campo tiene un solo mensaje debajo: la guía, el error o el "listo".
+
+function obtenerMensajeCampo(campo) {
+  const contenedor = campo.closest(".campo") || campo.parentElement;
+  const id = campo.id + "-mensaje";
+  let mensaje = document.getElementById(id);
+
+  if (!mensaje) {
+    mensaje = document.createElement("small");
+    mensaje.id = id;
+    mensaje.className = "campo-mensaje";
+    mensaje.setAttribute("aria-live", "polite");
+    contenedor.appendChild(mensaje);
+
+    const descrito = (campo.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+    descrito.push(id);
+    campo.setAttribute("aria-describedby", descrito.join(" "));
+  }
+  return mensaje;
+}
+
+function ponerMensaje(id, texto, tipo) {
+  const campo = document.getElementById(id);
+  if (!campo) return;
+
+  const mensaje = obtenerMensajeCampo(campo);
+  mensaje.textContent = texto;
+  mensaje.className = "campo-mensaje" + (tipo ? " campo-mensaje-" + tipo : "");
+  mensaje.hidden = texto === "";
+}
+
+function mostrarGuiaCampo(id, texto) {
+  ponerMensaje(id, texto, "guia");
+}
+
+function mostrarErrorCampo(id, texto) {
+  const campo = document.getElementById(id);
+  if (!campo) return;
+
+  campo.classList.add("input-error");
+  campo.classList.remove("input-ok");
+  campo.setAttribute("aria-invalid", "true");
+  ponerMensaje(id, texto, "error");
+}
+
+function mostrarOkCampo(id, texto) {
+  const campo = document.getElementById(id);
+  if (!campo) return;
+
+  campo.classList.remove("input-error");
+  campo.classList.add("input-ok");
+  campo.removeAttribute("aria-invalid");
+
+  // Si no hay mensaje de "listo", se deja la guía
+  if (texto) ponerMensaje(id, texto, "ok");
+  else ponerMensaje(id, guias[id] || "", "guia");
+}
+
+function sacudirCampo(campo) {
+  campo.classList.remove("sacudir");
+  void campo.offsetWidth; // reinicia la animación
+  campo.classList.add("sacudir");
+  campo.addEventListener("animationend", () => campo.classList.remove("sacudir"), { once: true });
+}
+
+function irAlCampo(campo) {
+  if (!campo) return;
+  campo.scrollIntoView({ behavior: "smooth", block: "center" });
+  campo.focus({ preventScroll: true });
+}
+
 // ---------- Funciones de apoyo ----------
 
 function correoValido(correo) {
@@ -121,6 +193,7 @@ const guias = {
   "reg-nombre": "Así lo vamos a llamar.",
   "reg-correo": "Lo usará para iniciar sesión.",
   "reg-telefono": "Solo números, por ejemplo 3001234567.",
+  "reg-direccion": "A donde le enviamos sus pedidos.",
   "reg-equipo": "Elija el equipo al que le va.",
   "reg-confirmar": "Escríbala otra vez para estar seguros."
 };
@@ -179,6 +252,11 @@ const reglas = {
     return "";
   },
 
+  "reg-direccion": (valor) => {
+    if (!valor) return "Escriba su dirección de entrega.";
+    return "";
+  },
+
   "reg-equipo": (valor) => {
     if (!valor) return "Elija su equipo favorito.";
     return "";
@@ -214,6 +292,7 @@ const pasos = {
   "reg-nombre": "Siguiente: cuéntenos su nombre",
   "reg-correo": "Siguiente: escriba su correo",
   "reg-telefono": "Siguiente: escriba su celular",
+  "reg-direccion": "Siguiente: escriba su dirección",
   "reg-equipo": "Siguiente: elija su equipo favorito",
   "reg-password": "Siguiente: cree su contraseña",
   "reg-confirmar": "Siguiente: repita su contraseña"
