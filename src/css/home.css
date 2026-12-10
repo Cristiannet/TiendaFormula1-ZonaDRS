@@ -93,6 +93,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--f1-white); outl
 .new-card.featured .new-body { padding: 1.5rem; gap: .6rem; }
 .new-card.featured .new-name { font-size: 1.3rem; }
 .new-card.featured .new-price { font-size: 1.8rem; }
+/* la última tarjeta ocupa dos columnas para que no quede un hueco al lado */
+.new-card.ancha { grid-column: span 2; }
+.new-card.ancha .new-img { width: 30%; }
 
 /* ============ 5. NUESTROS CLIENTES ============ */
 .review-card { background: var(--light-gray); border-left: 6px solid var(--f1-red); border-radius: 12px; padding: 1.5rem; height: 100%; transition: transform .3s, box-shadow .3s; }
@@ -112,6 +115,8 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--f1-white); outl
 @media (max-width: 575px) {
   .new-grid { grid-template-columns: 1fr; }
   .new-card.featured { grid-column: auto; }
+  .new-card.ancha { grid-column: auto; }
+  .new-card.ancha .new-img { width: 40%; }
   .new-card.featured .new-img { aspect-ratio: 1/1; }
   .new-img { width: 40%; min-height: 160px; }
   .new-body { padding: 1rem; }

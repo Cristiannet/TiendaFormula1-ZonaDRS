@@ -115,9 +115,10 @@
                     </div>
 
                     <div class="imagen">
-                        <label for="imagen">IMAGEN (OBLIGATORIA)</label>
-                        <input type="file" class="formulario" id="imagen" name="imagen" accept="image/*">
-                        <img id="vista-previa" class="vista-previa" alt="Vista previa del producto" hidden>
+                        <label for="imagen">FOTOS (MÍNIMO 1, MÁXIMO 6)</label>
+                        <input type="file" class="formulario" id="imagen" name="imagen" accept="image/*" multiple>
+                        <small class="ayuda-stock">Puedes elegir varias a la vez. La primera es la que sale en el catálogo; usa ★ para cambiarla.</small>
+                        <ul id="galeria-fotos" class="galeria-fotos" aria-label="Fotos del producto"></ul>
                     </div>
 
                     <p id="mensaje-formulario" class="mensaje-formulario" role="status" aria-live="polite"></p>

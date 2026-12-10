@@ -1,9 +1,10 @@
 // carrito.js
 // Vista del carrito, agregar, eliminar y guardado en localStorage
-// La lógica de sumar y restar cantidades (solo gorras) está en cantidad.js
-// Las gorras se agrupan con contador; los demás productos se agregan uno por línea y cada línea elige su talla
+// La lógica de sumar y restar cantidades está en cantidad.js
+// Cada producto ocupa una sola línea con su cantidad. Las gorras no tienen talla; la ropa elige
+// una talla para todas las unidades (modo "una") o reparte la cantidad entre varias (modo "varias")
 const CLAVE_CARRITO = 'carritoZonaDRS';
-const MAX_CANTIDAD = 10;
+const MAX_CANTIDAD = 20;
 // Se usan solo si no se pudo leer el inventario del backend
 const TALLAS_POR_DEFECTO = ['S', 'M', 'L', 'XL'];
 const URL_LOGIN = new URL('../../pages/auth/login.html', document.currentScript.src).href;
@@ -48,31 +49,48 @@ function obtenerCarrito() {
   return normalizarCarrito(carrito);
 }
 
-// Los carritos guardados antes de este cambio no tienen "linea":
-// las gorras quedan igual y los demás productos se separan en una línea por unidad
+// Los carritos guardados con versiones anteriores tenían una línea por cada camiseta.
+// Aquí se juntan en una sola línea por producto y se conservan las tallas que ya habían elegido
 function normalizarCarrito(carrito) {
   const resultado = [];
   carrito.forEach(function (item) {
-    if (item.linea) {
-      resultado.push(item);
-      return;
-    }
     if (esGorra(item)) {
-      item.linea = item.id;
+      item.linea = item.linea || item.id;
       resultado.push(item);
       return;
     }
-    for (let i = 0; i < (item.cantidad || 1); i++) {
-      resultado.push({
-        linea: crearLinea(item.id),
+    if (item.modo) {
+      resultado.push(item);
+      return;
+    }
+    let linea = resultado.find(function (otra) { return otra.id === item.id && !esGorra(otra); });
+    if (!linea) {
+      linea = {
+        linea: item.linea || crearLinea(item.id),
         id: item.id,
         nombre: item.nombre,
         precio: item.precio,
         imagen: item.imagen,
         categoria: item.categoria || '',
-        talla: item.talla || '',
-        cantidad: 1
-      });
+        cantidad: 0,
+        modo: 'una',
+        talla: '',
+        tallas: {}
+      };
+      resultado.push(linea);
+    }
+    const unidades = item.cantidad || 1;
+    linea.cantidad += unidades;
+    if (item.talla) {
+      linea.tallas[item.talla] = (linea.tallas[item.talla] || 0) + unidades;
+    }
+    const elegidas = Object.keys(linea.tallas);
+    if (elegidas.length === 1 && linea.tallas[elegidas[0]] === linea.cantidad) {
+      linea.modo = 'una';
+      linea.talla = elegidas[0];
+    } else if (elegidas.length > 0) {
+      linea.modo = 'varias';
+      linea.talla = '';
     }
   });
   return resultado;
@@ -161,51 +179,34 @@ function mostrarAlerta(tipo, mensaje, imagen) {
 
 function agregarAlCarrito(producto) {
   const carrito = obtenerCarrito();
+  // cada producto va en una sola línea: si ya está, se suma una unidad
+  const existente = carrito.find(function (item) {
+    return item.id === producto.id;
+  });
 
-  if (esGorra(producto)) {
-    // las gorras se agrupan en una sola línea con contador
-    const existente = carrito.find(function (item) {
-      return item.id === producto.id;
-    });
-
-    if (existente) {
-      if (existente.cantidad >= MAX_CANTIDAD) {
-        mostrarAlerta('warning', 'Solo puedes llevar ' + MAX_CANTIDAD + ' unidades de este producto.');
-        return;
-      }
-      existente.cantidad++;
-    } else {
-      carrito.push({
-        linea: producto.id,
-        id: producto.id,
-        nombre: producto.nombre,
-        precio: producto.precio,
-        imagen: producto.imagen,
-        categoria: producto.categoria,
-        cantidad: 1
-      });
-    }
-  } else {
-    // camisetas y demás productos: cada clic agrega una línea nueva con su propia talla
-    const lineasDelProducto = carrito.filter(function (item) {
-      return item.id === producto.id;
-    }).length;
-
-    if (lineasDelProducto >= MAX_CANTIDAD) {
+  if (existente) {
+    if (existente.cantidad >= MAX_CANTIDAD) {
       mostrarAlerta('warning', 'Solo puedes llevar ' + MAX_CANTIDAD + ' unidades de este producto.');
       return;
     }
-
-    carrito.push({
-      linea: crearLinea(producto.id),
+    existente.cantidad++;
+    ajustarTallas(existente);
+  } else {
+    const nueva = {
+      linea: esGorra(producto) ? producto.id : crearLinea(producto.id),
       id: producto.id,
       nombre: producto.nombre,
       precio: producto.precio,
       imagen: producto.imagen,
       categoria: producto.categoria,
-      talla: '',
       cantidad: 1
-    });
+    };
+    if (!esGorra(producto)) {
+      nueva.modo = 'una';
+      nueva.talla = '';
+      nueva.tallas = {};
+    }
+    carrito.push(nueva);
   }
 
   guardarCarrito(carrito);
@@ -228,10 +229,59 @@ function animarBotonCarrito() {
   boton.classList.add('rebote');
 }
 
+// ---------- tallas de la ropa ----------
+
+function sumaTallas(linea) {
+  return Object.keys(linea.tallas || {}).reduce(function (suma, talla) {
+    return suma + linea.tallas[talla];
+  }, 0);
+}
+
+// Deja las tallas de la línea en orden después de cambiar la cantidad:
+// si bajó la cantidad se quitan unidades del reparto empezando por la última talla
+function ajustarTallas(linea) {
+  if (esGorra(linea)) {
+    return;
+  }
+  linea.tallas = linea.tallas || {};
+  if (linea.cantidad <= 1 && linea.modo === 'varias') {
+    const elegidas = Object.keys(linea.tallas).filter(function (t) { return linea.tallas[t] > 0; });
+    linea.modo = 'una';
+    linea.talla = elegidas.length === 1 ? elegidas[0] : '';
+    linea.tallas = {};
+    return;
+  }
+  let sobran = sumaTallas(linea) - linea.cantidad;
+  const nombres = Object.keys(linea.tallas);
+  for (let i = nombres.length - 1; i >= 0 && sobran > 0; i--) {
+    const quitar = Math.min(sobran, linea.tallas[nombres[i]]);
+    linea.tallas[nombres[i]] -= quitar;
+    sobran -= quitar;
+    if (linea.tallas[nombres[i]] === 0) {
+      delete linea.tallas[nombres[i]];
+    }
+  }
+}
+
+// Las tallas que maneja el producto y cuánto queda de cada una.
+// Si no se pudo leer el inventario se muestran las tallas comunes sin límite de stock
+function tallasDeLinea(linea) {
+  const inventario = inventarioDeLinea(linea);
+  if (!inventario) {
+    return TALLAS_POR_DEFECTO.map(function (nombre) { return { nombre: nombre, stock: Infinity }; });
+  }
+  return inventario.map(function (t) { return { nombre: t.nombre, stock: t.stock }; });
+}
+
+function stockDeTalla(linea, nombre) {
+  const talla = tallasDeLinea(linea).find(function (t) { return t.nombre === nombre; });
+  return talla ? talla.stock : 0;
+}
+
 function cambiarTalla(linea, talla) {
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, linea);
-  if (!producto || tallasParaLinea(producto).indexOf(talla) === -1) {
+  if (!producto || stockDeTalla(producto, talla) <= 0) {
     return;
   }
   producto.talla = talla;
@@ -239,10 +289,117 @@ function cambiarTalla(linea, talla) {
   actualizarVista();
 }
 
-function lineasSinTalla(carrito) {
-  return carrito.filter(function (item) {
-    return !esGorra(item) && tallasParaLinea(item).indexOf(item.talla) === -1;
-  }).length;
+// "una": la misma talla para todas las unidades; "varias": se reparte la cantidad entre tallas
+function cambiarModo(linea, modo) {
+  const carrito = obtenerCarrito();
+  const producto = buscarLinea(carrito, linea);
+  if (!producto || producto.modo === modo) {
+    return;
+  }
+  if (modo === 'varias') {
+    producto.tallas = {};
+    if (producto.talla && stockDeTalla(producto, producto.talla) > 0) {
+      producto.tallas[producto.talla] = Math.min(producto.cantidad, stockDeTalla(producto, producto.talla));
+    }
+    producto.talla = '';
+  } else {
+    const elegidas = Object.keys(producto.tallas || {}).filter(function (t) { return producto.tallas[t] > 0; });
+    producto.talla = elegidas.length === 1 ? elegidas[0] : '';
+    producto.tallas = {};
+  }
+  producto.modo = modo;
+  guardarCarrito(carrito);
+  actualizarVista();
+}
+
+// Cambia cuántas unidades van en una talla sin pasarse de la cantidad pedida ni del stock.
+// No vuelve a dibujar todo para que el cursor no salte mientras la persona escribe
+function repartirTalla(campo) {
+  const carrito = obtenerCarrito();
+  const producto = buscarLinea(carrito, campo.dataset.id);
+  if (!producto) {
+    return;
+  }
+  const talla = campo.dataset.talla;
+  const enOtras = sumaTallas(producto) - (producto.tallas[talla] || 0);
+  const disponibles = producto.cantidad - enOtras;
+  const stock = stockDeTalla(producto, talla);
+  let valor = campo.value === '' ? 0 : parseInt(campo.value, 10);
+  if (isNaN(valor) || valor < 0) {
+    valor = 0;
+  }
+  if (valor > disponibles) {
+    mostrarAlerta('warning', 'Pediste ' + producto.cantidad + ' unidades: ' +
+      (disponibles === 1 ? 'solo te queda 1' : 'solo te quedan ' + disponibles) + ' por repartir. Sube la cantidad si quieres más.');
+    valor = disponibles;
+  }
+  if (valor > stock) {
+    mostrarAlerta('warning', 'Solo quedan ' + stock + ' unidades en talla ' + talla + '.');
+    valor = stock;
+  }
+  if (campo.value !== '' || valor !== 0) {
+    campo.value = valor;
+  }
+  if (valor === 0) {
+    delete producto.tallas[talla];
+  } else {
+    producto.tallas[talla] = valor;
+  }
+  guardarCarrito(carrito);
+  dibujarMiniCarrito();
+  pintarEstadoReparto(producto);
+}
+
+// Actualiza el texto "Repartidas X de Y" y el máximo de cada casilla de esa línea
+function pintarEstadoReparto(producto) {
+  const bloque = document.querySelector('.reparto[data-id="' + producto.linea + '"]');
+  if (!bloque) {
+    return;
+  }
+  const repartidas = sumaTallas(producto);
+  const faltan = producto.cantidad - repartidas;
+  const estado = bloque.querySelector('.reparto-estado');
+  estado.textContent = 'Repartidas ' + repartidas + ' de ' + producto.cantidad +
+    (faltan > 0 ? ' · faltan ' + faltan : ' · listo');
+  estado.classList.toggle('completo', faltan === 0);
+  bloque.querySelectorAll('.input-reparto').forEach(function (campo) {
+    const enEsta = producto.tallas[campo.dataset.talla] || 0;
+    campo.max = Math.min(stockDeTalla(producto, campo.dataset.talla), enEsta + faltan);
+  });
+}
+
+// Describe las tallas elegidas: "XL", "5 XL, 3 L" o "" si falta elegir
+function textoTallas(linea) {
+  if (linea.modo === 'varias') {
+    return Object.keys(linea.tallas || {}).map(function (t) { return linea.tallas[t] + ' ' + t; }).join(', ');
+  }
+  return linea.talla || '';
+}
+
+// Lo que le falta a cada prenda antes de poder pagar
+function problemasDeTallas(carrito) {
+  const problemas = [];
+  carrito.forEach(function (linea) {
+    if (esGorra(linea)) {
+      return;
+    }
+    if (linea.modo === 'varias') {
+      const faltan = linea.cantidad - sumaTallas(linea);
+      if (faltan > 0) {
+        problemas.push('Te faltan ' + faltan + ' por repartir en tallas de "' + linea.nombre + '".');
+      }
+      Object.keys(linea.tallas).forEach(function (t) {
+        if (linea.tallas[t] > stockDeTalla(linea, t)) {
+          problemas.push('No hay ' + linea.tallas[t] + ' de "' + linea.nombre + '" en talla ' + t + '.');
+        }
+      });
+    } else if (!linea.talla) {
+      problemas.push('Elige la talla de "' + linea.nombre + '".');
+    } else if (stockDeTalla(linea, linea.talla) < linea.cantidad) {
+      problemas.push('No hay ' + linea.cantidad + ' de "' + linea.nombre + '" en talla ' + linea.talla + '.');
+    }
+  });
+  return problemas;
 }
 
 function eliminarDelCarrito(linea) {
@@ -384,18 +541,13 @@ function dibujarMiniCarrito() {
 
   let html = '';
   carrito.forEach(function (producto) {
-    let detalle;
-    if (esGorra(producto)) {
-      detalle = '<small>' + producto.cantidad + ' x ' + formatearPrecio(producto.precio) + '</small>' +
-        '<div class="mini-cantidad">' +
-          '<button type="button" data-accion="menos" data-id="' + producto.linea + '" aria-label="Disminuir cantidad">&minus;</button>' +
-          '<span>' + producto.cantidad + '</span>' +
-          '<button type="button" data-accion="mas" data-id="' + producto.linea + '" aria-label="Aumentar cantidad">+</button>' +
-        '</div>';
-    } else {
-      detalle = '<small>' + formatearPrecio(producto.precio) + ' · Talla: ' +
-        (producto.talla ? producto.talla : 'sin elegir') + '</small>';
-    }
+    const tallas = esGorra(producto) ? '' : ' · Talla: ' + (textoTallas(producto) || 'sin elegir');
+    const detalle = '<small>' + producto.cantidad + ' x ' + formatearPrecio(producto.precio) + escaparTexto(tallas) + '</small>' +
+      '<div class="mini-cantidad">' +
+        '<button type="button" data-accion="menos" data-id="' + producto.linea + '" aria-label="Disminuir cantidad">&minus;</button>' +
+        '<span>' + producto.cantidad + '</span>' +
+        '<button type="button" data-accion="mas" data-id="' + producto.linea + '" aria-label="Aumentar cantidad">+</button>' +
+      '</div>';
 
     html += '<div class="mini-item">' +
       '<img src="' + producto.imagen + '" alt="' + escaparTexto(producto.nombre) + '">' +
@@ -443,27 +595,13 @@ function dibujarCarrito() {
   let html = '';
   carrito.forEach(function (producto) {
     const subtotal = producto.precio * producto.cantidad;
-    let control;
-    if (esGorra(producto)) {
-      control = '<div class="input-group input-group-sm controles-cantidad">' +
-          '<button type="button" class="btn btn-outline-dark" data-accion="menos" data-id="' + producto.linea + '" aria-label="Disminuir cantidad">&minus;</button>' +
-          '<input type="number" class="form-control text-center input-cantidad" value="' + producto.cantidad + '" min="1" max="' + MAX_CANTIDAD + '" data-id="' + producto.linea + '" aria-label="Cantidad">' +
-          '<button type="button" class="btn btn-outline-dark" data-accion="mas" data-id="' + producto.linea + '" aria-label="Aumentar cantidad">+</button>' +
-        '</div>';
-    } else {
-      const tallas = tallasParaLinea(producto);
-      // si la talla guardada ya no tiene stock, se pide elegir otra
-      const tallaValida = tallas.indexOf(producto.talla) !== -1 ? producto.talla : '';
-      let opciones = '<option value="" disabled' + (tallaValida ? '' : ' selected') + '>' +
-        (tallas.length === 0 ? 'Agotado' : 'Elige talla') + '</option>';
-      tallas.forEach(function (talla) {
-        opciones += '<option value="' + talla + '"' + (tallaValida === talla ? ' selected' : '') + '>' + talla + '</option>';
-      });
-      control = '<label class="form-label small mb-1" for="talla-' + producto.linea + '">Talla</label>' +
-        '<select class="form-select form-select-sm select-talla' + (tallaValida ? '' : ' is-invalid') + '" id="talla-' + producto.linea + '" data-id="' + producto.linea + '">' +
-          opciones +
-        '</select>';
-    }
+    const control = '<label class="form-label small mb-1" for="cantidad-' + producto.linea + '">Cantidad</label>' +
+      '<div class="input-group input-group-sm controles-cantidad">' +
+        '<button type="button" class="btn btn-outline-dark" data-accion="menos" data-id="' + producto.linea + '" aria-label="Disminuir cantidad">&minus;</button>' +
+        '<input type="number" class="form-control text-center input-cantidad" id="cantidad-' + producto.linea + '" value="' + producto.cantidad + '" min="1" max="' + MAX_CANTIDAD + '" data-id="' + producto.linea + '">' +
+        '<button type="button" class="btn btn-outline-dark" data-accion="mas" data-id="' + producto.linea + '" aria-label="Aumentar cantidad">+</button>' +
+      '</div>';
+    const tallas = esGorra(producto) ? '' : '<div class="col-12">' + bloqueTallas(producto) + '</div>';
     html += '<article class="item-carrito card mb-3">' +
       '<div class="card-body">' +
         '<div class="row align-items-center g-3">' +
@@ -481,14 +619,70 @@ function dibujarCarrito() {
             '<p class="subtotal-item mb-1">' + formatearPrecio(subtotal) + '</p>' +
             '<button type="button" class="btn btn-sm btn-eliminar" data-accion="eliminar" data-id="' + producto.linea + '">Eliminar</button>' +
           '</div>' +
+          tallas +
         '</div>' +
       '</div>' +
     '</article>';
   });
   lista.innerHTML = html;
+  carrito.forEach(function (producto) {
+    if (!esGorra(producto) && producto.modo === 'varias') {
+      pintarEstadoReparto(producto);
+    }
+  });
 
   document.getElementById('resumen-unidades').textContent = contarUnidades(carrito);
   document.getElementById('resumen-total').textContent = formatearPrecio(calcularTotal(carrito));
+}
+
+// Selector de tallas de una prenda. Con 1 unidad es un desplegable; con más se puede
+// elegir la misma talla para todas o repartir la cantidad entre tallas
+function bloqueTallas(producto) {
+  const tallas = tallasDeLinea(producto);
+  const id = producto.linea;
+  let html = '<div class="tallas-linea">';
+
+  if (producto.cantidad > 1) {
+    html += '<div class="btn-group btn-group-sm modo-tallas mb-2" role="group" aria-label="Cómo elegir las tallas">' +
+      '<input type="radio" class="btn-check input-modo" name="modo-' + id + '" id="modo-una-' + id + '" value="una" data-id="' + id + '"' + (producto.modo !== 'varias' ? ' checked' : '') + '>' +
+      '<label class="btn btn-outline-dark" for="modo-una-' + id + '">Misma talla para las ' + producto.cantidad + '</label>' +
+      '<input type="radio" class="btn-check input-modo" name="modo-' + id + '" id="modo-varias-' + id + '" value="varias" data-id="' + id + '"' + (producto.modo === 'varias' ? ' checked' : '') + '>' +
+      '<label class="btn btn-outline-dark" for="modo-varias-' + id + '">Tallas diferentes</label>' +
+    '</div>';
+  }
+
+  if (producto.modo === 'varias' && producto.cantidad > 1) {
+    html += '<div class="reparto" data-id="' + id + '">' +
+      '<p class="reparto-estado small mb-2" aria-live="polite"></p>' +
+      '<div class="reparto-tallas">';
+    tallas.forEach(function (t) {
+      const agotada = t.stock <= 0;
+      const campo = 'reparto-' + id + '-' + t.nombre;
+      html += '<div class="reparto-talla' + (agotada ? ' agotada' : '') + '">' +
+        '<label for="' + escaparTexto(campo) + '">' + escaparTexto(t.nombre) + '</label>' +
+        '<input type="number" class="form-control form-control-sm input-reparto" id="' + escaparTexto(campo) + '" min="0" inputmode="numeric" placeholder="0"' +
+          ' value="' + (producto.tallas[t.nombre] || '') + '" data-id="' + id + '" data-talla="' + escaparTexto(t.nombre) + '"' + (agotada ? ' disabled' : '') + '>' +
+        '<small>' + (agotada ? 'Agotada' : t.stock === Infinity ? '&nbsp;' : 'Quedan ' + t.stock) + '</small>' +
+      '</div>';
+    });
+    html += '</div></div>';
+  } else {
+    const tallaValida = producto.talla && stockDeTalla(producto, producto.talla) >= producto.cantidad ? producto.talla : '';
+    const conStock = tallas.filter(function (t) { return t.stock > 0; });
+    let opciones = '<option value="" disabled' + (tallaValida ? '' : ' selected') + '>' +
+      (conStock.length === 0 ? 'Agotado' : 'Elige talla') + '</option>';
+    tallas.forEach(function (t) {
+      // si no alcanza para todas las unidades, la talla se muestra pero no se puede elegir
+      const alcanza = t.stock >= producto.cantidad;
+      opciones += '<option value="' + escaparTexto(t.nombre) + '"' + (tallaValida === t.nombre ? ' selected' : '') + (alcanza ? '' : ' disabled') + '>' +
+        escaparTexto(t.nombre) + (t.stock <= 0 ? ' (agotada)' : alcanza ? '' : ' (quedan ' + t.stock + ')') + '</option>';
+    });
+    html += '<label class="form-label small mb-1" for="talla-' + id + '">Talla' + (producto.cantidad > 1 ? ' para las ' + producto.cantidad : '') + '</label>' +
+      '<select class="form-select form-select-sm select-talla' + (tallaValida ? '' : ' is-invalid') + '" id="talla-' + id + '" data-id="' + id + '">' +
+        opciones +
+      '</select>';
+  }
+  return html + '</div>';
 }
 
 function actualizarVista() {
@@ -536,14 +730,6 @@ function productoDeLinea(linea) {
 function inventarioDeLinea(linea) {
   const producto = productoDeLinea(linea);
   return producto && catalogo.inventario[producto.id] ? catalogo.inventario[producto.id] : null;
-}
-
-function tallasParaLinea(linea) {
-  const inventario = inventarioDeLinea(linea);
-  if (!inventario) {
-    return TALLAS_POR_DEFECTO;
-  }
-  return inventario.filter(function (t) { return t.stock > 0; }).map(function (t) { return t.nombre; });
 }
 
 function cargarCatalogo() {
@@ -606,19 +792,41 @@ function armarPedido(carrito) {
     }
     const inventario = catalogo.inventario[producto.id] || [];
     // las gorras no eligen talla: usan la única que tienen (talla Única)
-    const talla = esGorra(linea) ? inventario[0] : inventario.find(function (t) { return t.nombre === linea.talla; });
-    if (!talla) {
-      errores.push('"' + linea.nombre + '" no tiene la talla ' + (linea.talla || 'elegida') + '.');
+    let partes;
+    if (esGorra(linea)) {
+      partes = [{ talla: inventario[0], nombre: '', cantidad: linea.cantidad }];
+    } else {
+      const elegidas = linea.modo === 'varias' ? linea.tallas : {};
+      if (linea.modo !== 'varias') {
+        elegidas[linea.talla] = linea.cantidad;
+      }
+      partes = Object.keys(elegidas).map(function (nombre) {
+        return {
+          talla: inventario.find(function (t) { return t.nombre === nombre; }),
+          nombre: nombre,
+          cantidad: elegidas[nombre]
+        };
+      });
+    }
+    const asignadas = partes.reduce(function (suma, parte) { return suma + parte.cantidad; }, 0);
+    if (asignadas !== linea.cantidad) {
+      errores.push('Revisa las tallas de "' + linea.nombre + '": pediste ' + linea.cantidad + ' y elegiste ' + asignadas + '.');
       return;
     }
-    const llave = producto.id + '-' + talla.tallaId;
-    if (!cantidades[llave]) {
-      cantidades[llave] = {
-        productoId: producto.id, tallaId: talla.tallaId, cantidad: 0,
-        precio: producto.precio, nombre: producto.nombre, talla: talla
-      };
-    }
-    cantidades[llave].cantidad += linea.cantidad;
+    partes.forEach(function (parte) {
+      if (!parte.talla) {
+        errores.push('"' + linea.nombre + '" no tiene la talla ' + (parte.nombre || 'elegida') + '.');
+        return;
+      }
+      const llave = producto.id + '-' + parte.talla.tallaId;
+      if (!cantidades[llave]) {
+        cantidades[llave] = {
+          productoId: producto.id, tallaId: parte.talla.tallaId, cantidad: 0,
+          precio: producto.precio, nombre: producto.nombre, talla: parte.talla
+        };
+      }
+      cantidades[llave].cantidad += parte.cantidad;
+    });
   });
 
   const detalles = Object.keys(cantidades).map(function (llave) { return cantidades[llave]; });
@@ -673,6 +881,17 @@ document.addEventListener('change', function (evento) {
     actualizarCantidadManual(evento.target.dataset.id, evento.target.value); // viene de cantidad.js
   } else if (evento.target.classList.contains('select-talla')) {
     cambiarTalla(evento.target.dataset.id, evento.target.value);
+  } else if (evento.target.classList.contains('input-modo')) {
+    cambiarModo(evento.target.dataset.id, evento.target.value);
+  } else if (evento.target.classList.contains('input-reparto')) {
+    repartirTalla(evento.target);
+  }
+});
+
+// el reparto se guarda mientras escriben, sin esperar a que salgan de la casilla
+document.addEventListener('input', function (evento) {
+  if (evento.target.classList.contains('input-reparto')) {
+    repartirTalla(evento.target);
   }
 });
 
@@ -695,8 +914,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (botonFinalizar) {
     botonFinalizar.addEventListener('click', function () {
-      if (lineasSinTalla(obtenerCarrito()) > 0) {
-        mostrarAlerta('warning', 'Elige la talla de cada producto antes de finalizar la compra.');
+      const problemas = problemasDeTallas(obtenerCarrito());
+      if (problemas.length > 0) {
+        mostrarAlerta('warning', problemas[0]);
+        const pendiente = document.querySelector('.select-talla.is-invalid, .reparto-estado:not(.completo)');
+        if (pendiente) {
+          pendiente.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         return;
       }
       if (requiereInicioSesion()) {
@@ -730,6 +954,11 @@ document.addEventListener('DOMContentLoaded', function () {
       campoCiudad.classList.toggle('is-invalid', ciudad === '');
       if (ciudad === '') {
         campoCiudad.focus();
+        return;
+      }
+      const problemas = problemasDeTallas(carrito);
+      if (problemas.length > 0) {
+        mostrarAlerta('warning', problemas[0]);
         return;
       }
       if (!metodoSeleccionado) {

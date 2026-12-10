@@ -102,6 +102,18 @@
     imagen.loading = 'lazy';
     imagen.src = producto.imagen || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"%3E%3Crect width="600" height="450" fill="%23D9D9D9"/%3E%3C/svg%3E';
     areaImagen.append(imagen);
+    if (producto.totalImagenes > 1) {
+      // con varias fotos, la imagen abre la galería
+      const verFotos = document.createElement('button');
+      verFotos.type = 'button';
+      verFotos.className = 'btn-ver-fotos';
+      verFotos.dataset.productoId = producto.id;
+      verFotos.textContent = producto.totalImagenes + ' fotos';
+      verFotos.setAttribute('aria-label', 'Ver las ' + producto.totalImagenes + ' fotos de ' + producto.nombre);
+      imagen.classList.add('con-galeria');
+      imagen.dataset.productoId = producto.id;
+      areaImagen.append(verFotos);
+    }
     cuerpo.className = 'card-body d-flex flex-column';
     categoria.className = 'producto-categoria text-uppercase';
     categoria.textContent = producto.categoria || 'Otros';
@@ -149,6 +161,100 @@
         console.error('No se pudieron cargar los productos del backend:', error);
       });
   }
+
+  // ---------- galería de fotos ----------
+
+  function rutaFoto(foto) {
+    return /^(data:|https?:|blob:)/.test(foto) ? foto : '../../' + foto;
+  }
+
+  function modalGaleria() {
+    let modal = document.getElementById('modalGaleria');
+    if (modal) {
+      return modal;
+    }
+    modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.id = 'modalGaleria';
+    modal.tabIndex = -1;
+    modal.setAttribute('aria-labelledby', 'tituloGaleria');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML =
+      '<div class="modal-dialog modal-dialog-centered modal-lg">' +
+        '<div class="modal-content">' +
+          '<div class="modal-header">' +
+            '<h2 class="modal-title h6" id="tituloGaleria"></h2>' +
+            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>' +
+          '</div>' +
+          '<div class="modal-body p-0">' +
+            '<div id="carruselGaleria" class="carousel slide">' +
+              '<div class="carousel-indicators"></div>' +
+              '<div class="carousel-inner"></div>' +
+              '<button class="carousel-control-prev" type="button" data-bs-target="#carruselGaleria" data-bs-slide="prev">' +
+                '<span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Anterior</span>' +
+              '</button>' +
+              '<button class="carousel-control-next" type="button" data-bs-target="#carruselGaleria" data-bs-slide="next">' +
+                '<span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Siguiente</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.append(modal);
+    return modal;
+  }
+
+  function abrirGaleria(productoId) {
+    const tarjeta = lista.querySelector('.producto[data-id="' + productoId + '"]');
+    const modal = modalGaleria();
+    const interior = modal.querySelector('.carousel-inner');
+    const indicadores = modal.querySelector('.carousel-indicators');
+    modal.querySelector('.modal-title').textContent = tarjeta ? tarjeta.dataset.nombre : 'Fotos del producto';
+    interior.innerHTML = '<div class="carousel-item active"><p class="galeria-cargando">Cargando fotos...</p></div>';
+    indicadores.replaceChildren();
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+
+    fetch(API_URL + '/api/productos/' + productoId + '/imagenes')
+      .then(function (respuesta) {
+        if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+        return respuesta.json();
+      })
+      .then(function (fotos) {
+        interior.replaceChildren();
+        fotos.forEach(function (foto, indice) {
+          const item = document.createElement('div');
+          const imagen = document.createElement('img');
+          item.className = 'carousel-item' + (indice === 0 ? ' active' : '');
+          imagen.className = 'd-block w-100 galeria-foto';
+          imagen.src = rutaFoto(foto);
+          imagen.alt = 'Foto ' + (indice + 1) + ' de ' + fotos.length;
+          item.append(imagen);
+          interior.append(item);
+
+          const punto = document.createElement('button');
+          punto.type = 'button';
+          punto.dataset.bsTarget = '#carruselGaleria';
+          punto.dataset.bsSlideTo = indice;
+          punto.setAttribute('aria-label', 'Foto ' + (indice + 1));
+          if (indice === 0) {
+            punto.className = 'active';
+            punto.setAttribute('aria-current', 'true');
+          }
+          indicadores.append(punto);
+        });
+        bootstrap.Carousel.getOrCreateInstance(modal.querySelector('.carousel')).to(0);
+      })
+      .catch(function () {
+        interior.innerHTML = '<div class="carousel-item active"><p class="galeria-cargando">No se pudieron cargar las fotos. Intenta de nuevo.</p></div>';
+      });
+  }
+
+  lista.addEventListener('click', function (evento) {
+    const origen = evento.target.closest('.btn-ver-fotos, img.con-galeria');
+    if (origen) {
+      abrirGaleria(origen.dataset.productoId);
+    }
+  });
 
   function obtenerProductos() {
     return Array.from(lista.querySelectorAll('.producto'));

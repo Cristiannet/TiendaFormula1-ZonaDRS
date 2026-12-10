@@ -7,7 +7,7 @@ const estadoLista = document.getElementById('estado-lista');
 const contadorProductos = document.getElementById('contador-productos');
 const mensajeFormulario = document.getElementById('mensaje-formulario');
 const entradaImagen = document.getElementById('imagen');
-const vistaPrevia = document.getElementById('vista-previa');
+const galeriaFotos = document.getElementById('galeria-fotos');
 const buscador = document.getElementById('buscador');
 const botonGuardar = document.getElementById('btn-guardar');
 const botonCancelar = document.getElementById('btn-cancelar');
@@ -18,12 +18,14 @@ const selectorEquipo = document.getElementById('equipo');
 
 const IMAGEN_VACIA = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50"%3E%3Crect width="50" height="50" fill="%23eaeaea"/%3E%3C/svg%3E';
 const LADO_MAXIMO_IMAGEN = 800;
+const MAX_FOTOS = 6;
 
 let productos = [];
 let tallas = [];
 let inventario = {}; // productoId -> [{ tallaId, stock }]
 let productoEditando = null;
-let imagenNueva = null;
+let fotos = []; // la primera es la principal
+let fotosCargando = false; // mientras llegan las fotos de un producto en edición no se deja guardar
 
 function mostrarMensaje(texto, esError = false) {
     mensajeFormulario.textContent = texto;
@@ -242,14 +244,50 @@ function prepararImagen(archivo) {
     });
 }
 
+function dibujarFotos() {
+    galeriaFotos.replaceChildren();
+    fotos.forEach((foto, indice) => {
+        const item = document.createElement('li');
+        const imagen = document.createElement('img');
+        const quitar = document.createElement('button');
+        imagen.src = rutaImagen(foto);
+        imagen.alt = `Foto ${indice + 1}`;
+        quitar.type = 'button';
+        quitar.className = 'btn-foto-quitar';
+        quitar.dataset.foto = indice;
+        quitar.dataset.accionFoto = 'quitar';
+        quitar.setAttribute('aria-label', `Quitar foto ${indice + 1}`);
+        quitar.textContent = '✕';
+        item.append(imagen, quitar);
+        if (indice === 0) {
+            const etiqueta = document.createElement('span');
+            item.className = 'principal';
+            etiqueta.className = 'etiqueta-principal';
+            etiqueta.textContent = 'PRINCIPAL';
+            item.append(etiqueta);
+        } else {
+            const principal = document.createElement('button');
+            principal.type = 'button';
+            principal.className = 'btn-foto-principal';
+            principal.dataset.foto = indice;
+            principal.dataset.accionFoto = 'principal';
+            principal.title = 'Usar como foto principal';
+            principal.setAttribute('aria-label', `Usar la foto ${indice + 1} como principal`);
+            principal.textContent = '★';
+            item.append(principal);
+        }
+        galeriaFotos.append(item);
+    });
+}
+
 // ---------- formulario ----------
 
 function limpiarFormulario() {
     formulario.reset();
     productoEditando = null;
-    imagenNueva = null;
-    vistaPrevia.removeAttribute('src');
-    vistaPrevia.hidden = true;
+    fotos = [];
+    fotosCargando = false;
+    dibujarFotos();
     camposStock.querySelectorAll('input').forEach((entrada) => { entrada.value = ''; });
     tituloFormulario.textContent = 'AÑADIR PRODUCTO';
     botonGuardar.innerHTML = 'GUARDAR PRODUCTO <span>&rarr;</span>';
@@ -308,9 +346,14 @@ formulario.addEventListener('submit', async (evento) => {
         mostrarMensaje('El stock de cada talla debe ser un número entero de 0 en adelante.', true);
         return;
     }
-    // Sin foto no se puede vender: al crear es obligatoria y al editar no se puede quedar sin ella
-    if (!imagenNueva && !(productoEditando && productoEditando.imagen)) {
-        mostrarMensaje('La imagen del producto es obligatoria.', true);
+    // si se guardara antes de que lleguen las fotos, se perderían las adicionales
+    if (fotosCargando) {
+        mostrarMensaje('Espera a que carguen las fotos del producto.', true);
+        return;
+    }
+    // Sin foto no se puede vender: al crear y al editar debe quedar por lo menos una
+    if (fotos.length === 0) {
+        mostrarMensaje('Agrega por lo menos una foto del producto.', true);
         entradaImagen.focus();
         return;
     }
@@ -327,7 +370,8 @@ formulario.addEventListener('submit', async (evento) => {
         precio,
         etiqueta: String(datos.get('etiqueta') || '').trim() || null,
         estado: datos.get('estado'),
-        imagen: imagenNueva || (productoEditando ? productoEditando.imagen : null)
+        imagen: fotos[0],
+        imagenes: fotos
     };
 
     botonGuardar.disabled = true;
@@ -348,24 +392,43 @@ formulario.addEventListener('submit', async (evento) => {
 });
 
 entradaImagen.addEventListener('change', async () => {
-    const archivo = entradaImagen.files[0];
-    imagenNueva = null;
-
-    if (!archivo) {
-        vistaPrevia.hidden = !productoEditando || !productoEditando.imagen;
-        vistaPrevia.src = productoEditando ? rutaImagen(productoEditando.imagen) : '';
+    const archivos = Array.from(entradaImagen.files);
+    if (archivos.length === 0) {
+        return;
+    }
+    const espacio = MAX_FOTOS - fotos.length;
+    if (espacio <= 0) {
+        mostrarMensaje(`Ya tienes ${MAX_FOTOS} fotos. Quita alguna para agregar otra.`, true);
+        entradaImagen.value = '';
         return;
     }
 
     try {
-        imagenNueva = await prepararImagen(archivo);
-        vistaPrevia.src = imagenNueva;
-        vistaPrevia.hidden = false;
-        mostrarMensaje('');
+        const nuevas = await Promise.all(archivos.slice(0, espacio).map(prepararImagen));
+        fotos = fotos.concat(nuevas);
+        dibujarFotos();
+        mostrarMensaje(archivos.length > espacio
+            ? `Solo se agregaron ${espacio} fotos: el máximo es ${MAX_FOTOS}.`
+            : '', archivos.length > espacio);
     } catch (error) {
         mostrarMensaje(error.message, true);
+    } finally {
+        // se limpia para poder volver a elegir el mismo archivo si lo quitan
         entradaImagen.value = '';
     }
+});
+
+galeriaFotos.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('button[data-accion-foto]');
+    if (!boton) {
+        return;
+    }
+    const indice = Number(boton.dataset.foto);
+    const [foto] = fotos.splice(indice, 1);
+    if (boton.dataset.accionFoto === 'principal') {
+        fotos.unshift(foto);
+    }
+    dibujarFotos();
 });
 
 listaProductos.addEventListener('click', async (evento) => {
@@ -402,7 +465,7 @@ listaProductos.addEventListener('click', async (evento) => {
     }
 
     productoEditando = producto;
-    imagenNueva = null;
+    fotos = producto.imagen ? [producto.imagen] : [];
     formulario.elements.nombre.value = producto.nombre;
     formulario.elements.descripcion.value = producto.descripcion || '';
     selectorCategoria.value = String(producto.categoriaId);
@@ -415,13 +478,29 @@ listaProductos.addEventListener('click', async (evento) => {
         entrada.value = fila ? fila.stock : '';
     });
     entradaImagen.value = '';
-    vistaPrevia.src = rutaImagen(producto.imagen);
-    vistaPrevia.hidden = !producto.imagen;
+    dibujarFotos();
     tituloFormulario.textContent = 'EDITAR PRODUCTO';
     botonGuardar.innerHTML = 'GUARDAR CAMBIOS <span>&rarr;</span>';
     botonCancelar.hidden = false;
     mostrarMensaje('');
     formulario.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Las fotos adicionales se piden aparte para no cargarlas todas en la lista
+    if (producto.totalImagenes > 1) {
+        fotosCargando = true;
+        try {
+            const todas = await ZonaApi.pedir(`/api/productos/${producto.id}/imagenes`);
+            if (productoEditando === producto && todas.length > 0) {
+                fotos = todas;
+                fotosCargando = false;
+                dibujarFotos();
+            }
+        } catch (error) {
+            if (productoEditando === producto) {
+                mostrarMensaje(`No se pudieron cargar todas las fotos (${error.message}). Recarga la página antes de guardar.`, true);
+            }
+        }
+    }
 });
 
 botonCancelar.addEventListener('click', limpiarFormulario);

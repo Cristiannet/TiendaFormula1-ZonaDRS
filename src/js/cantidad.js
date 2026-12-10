@@ -1,11 +1,11 @@
 // cantidad.js
-// Lógica de sumar y restar cantidades (solo aplica a las gorras)
+// Lógica de sumar y restar cantidades de cualquier producto del carrito
 // Usa las funciones obtenerCarrito, guardarCarrito, actualizarVista y mostrarAlerta de carrito.js
 
 function aumentarCantidad(id) {
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, id);
-  if (!producto || !esGorra(producto)) {
+  if (!producto) {
     return;
   }
 
@@ -15,6 +15,7 @@ function aumentarCantidad(id) {
   }
 
   producto.cantidad++;
+  ajustarTallas(producto); // viene de carrito.js
   guardarCarrito(carrito);
   actualizarVista();
 }
@@ -22,7 +23,7 @@ function aumentarCantidad(id) {
 function disminuirCantidad(id) {
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, id);
-  if (!producto || !esGorra(producto)) {
+  if (!producto) {
     return;
   }
 
@@ -32,6 +33,7 @@ function disminuirCantidad(id) {
   }
 
   producto.cantidad--;
+  ajustarTallas(producto);
   guardarCarrito(carrito);
   actualizarVista();
 }
@@ -54,11 +56,12 @@ function actualizarCantidadManual(id, valor) {
 
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, id);
-  if (!producto || !esGorra(producto)) {
+  if (!producto) {
     return;
   }
 
   producto.cantidad = nuevaCantidad;
+  ajustarTallas(producto);
   guardarCarrito(carrito);
   actualizarVista();
 }
