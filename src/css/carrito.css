@@ -139,6 +139,91 @@ main { flex: 1; }
   padding: 3rem 1rem;
 }
 
+.pasarela-pago {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--f1-white);
+  border: 1px solid var(--border-gray);
+  border-top: 4px solid var(--f1-red);
+  border-radius: 12px;
+}
+
+.pasarela-paso {
+  color: var(--f1-red);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.metodos-pago {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metodo-pago {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 82px;
+  padding: 14px;
+  border: 1px solid var(--border-gray);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.metodo-pago:has(input:checked) {
+  border-color: var(--f1-red);
+  box-shadow: 0 0 0 2px rgba(255, 24, 1, 0.12);
+}
+
+.metodo-pago .form-check-input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.metodo-info {
+  display: flex;
+  flex-direction: column;
+  color: var(--f1-black);
+}
+
+.metodo-info small {
+  color: var(--text-gray);
+  font-size: 0.8rem;
+}
+
+.logo-pago {
+  display: flex;
+  flex: 0 0 72px;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.logo-tarjeta { gap: 4px; color: #173c87; font-style: italic; }
+.logo-mastercard { display: flex; position: relative; width: 31px; height: 20px; }
+.logo-mastercard i { width: 18px; height: 18px; border-radius: 50%; background: #eb001b; }
+.logo-mastercard i + i { margin-left: -7px; background: #f79e1b; opacity: 0.9; }
+.logo-nequi { color: #da0b7d; }
+.logo-efecty { color: #087c47; }
+.logo-pse { color: #fff; background: #174a8b; border-radius: 5px; }
+
+.resumen-pago {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 1.5rem;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-gray);
+  border-bottom: 1px solid var(--border-gray);
+}
+
 /* ---------- Catálogo y filtro ---------- */
 .barra-filtros {
   background-color: var(--f1-white);
@@ -215,4 +300,7 @@ main { flex: 1; }
 @media (max-width: 576px) {
   .titulo-pagina { font-size: 2rem; }
   .resumen { position: static; }
+  .pasarela-pago { padding: 1rem; }
+  .metodos-pago { grid-template-columns: 1fr; }
+  .metodo-pago { padding: 12px; }
 }

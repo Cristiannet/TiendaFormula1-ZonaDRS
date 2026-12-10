@@ -6,7 +6,6 @@ const CLAVE_CARRITO = 'carritoZonaDRS';
 const MAX_CANTIDAD = 10;
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const URL_LOGIN = new URL('../../pages/auth/login.html', document.currentScript.src).href;
-const URL_PANEL_ADMIN = new URL('../../pages/admin/dashboard.html', document.currentScript.src).href;
 
 function obtenerUsuarioActivo() {
   try {
@@ -14,55 +13,6 @@ function obtenerUsuarioActivo() {
   } catch (error) {
     return null;
   }
-}
-
-function actualizarUsuarioNavbar() {
-  const usuario = obtenerUsuarioActivo();
-
-  document.querySelectorAll('.navbar-links li').forEach(function (item) {
-    const enlace = item.querySelector('a');
-    if (!enlace) return;
-
-    const esUsuario = enlace.querySelector('img[alt="Usuario"]') ||
-      enlace.textContent.toLowerCase().includes('iniciar sesion') ||
-      (enlace.getAttribute('href') || '').includes('auth/login.html');
-    if (!esUsuario) return;
-
-    if (usuario && usuario.nombre) {
-      item.className = 'usuario-menu';
-      const enlacePanelAdmin = usuario.rol === 'admin'
-        ? '<a href="' + URL_PANEL_ADMIN + '" class="panel-admin-boton" role="menuitem">Panel administrador</a>'
-        : '';
-      item.innerHTML =
-        '<button type="button" class="usuario-menu-boton" aria-expanded="false" aria-haspopup="menu">' +
-        '<img src="https://cdn-icons-png.flaticon.com/512/1077/1077063.png" alt="" class="nav-icon usuario-icono">' +
-        '<span class="nombre-usuario-navbar"></span>' +
-        '<span class="usuario-flecha" aria-hidden="true">&#9662;</span>' +
-        '</button>' +
-        '<div class="usuario-menu-desplegable" role="menu">' +
-        enlacePanelAdmin +
-        '<button type="button" class="cerrar-sesion-boton" role="menuitem">Cerrar sesión</button>' +
-        '</div>';
-
-      item.querySelector('.nombre-usuario-navbar').textContent = usuario.nombre;
-      const boton = item.querySelector('.usuario-menu-boton');
-      const menu = item.querySelector('.usuario-menu-desplegable');
-
-      boton.addEventListener('click', function (evento) {
-        evento.stopPropagation();
-        const abierto = menu.classList.toggle('abierto');
-        boton.setAttribute('aria-expanded', String(abierto));
-      });
-      item.querySelector('.cerrar-sesion-boton').addEventListener('click', function () {
-        localStorage.removeItem('usuarioActivo');
-        window.location.reload();
-      });
-    } else if (!item.classList.contains('usuario-menu')) {
-      enlace.className = 'usuario-login';
-      enlace.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/1077/1077063.png" alt="Usuario" class="nav-icon usuario-icono"> Iniciar sesión';
-      enlace.href = URL_LOGIN;
-    }
-  });
 }
 
 function requiereInicioSesion() {
@@ -514,6 +464,19 @@ function actualizarVista() {
   dibujarCarrito();
 }
 
+function abrirPasarelaPago() {
+  const carrito = obtenerCarrito();
+  document.getElementById('carrito-contenido').classList.add('d-none');
+  document.getElementById('pasarela-pago').classList.remove('d-none');
+  document.getElementById('resumen-pago-total').textContent = formatearPrecio(calcularTotal(carrito));
+  document.getElementById('pasarela-pago').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function volverAlCarrito() {
+  document.getElementById('pasarela-pago').classList.add('d-none');
+  document.getElementById('carrito-contenido').classList.remove('d-none');
+}
+
 // ---------- eventos ----------
 
 document.addEventListener('click', function (evento) {
@@ -554,6 +517,15 @@ document.addEventListener('change', function (evento) {
 document.addEventListener('DOMContentLoaded', function () {
   const botonVaciar = document.getElementById('btn-vaciar');
   const botonFinalizar = document.getElementById('btn-finalizar');
+  const formularioPago = document.getElementById('formulario-pago');
+  const botonConfirmarPedido = document.getElementById('btn-confirmar-pedido');
+  const ayudaMetodoPago = document.getElementById('ayuda-metodo-pago');
+  const instruccionesPago = {
+    tarjeta: 'Tarjeta débito o crédito seleccionada.',
+    nequi: 'Nequi seleccionado.',
+    efecty: 'Efecty seleccionado.',
+    pse: 'PSE seleccionado.'
+  };
 
   if (botonVaciar) {
     botonVaciar.addEventListener('click', vaciarCarrito);
@@ -568,26 +540,47 @@ document.addEventListener('DOMContentLoaded', function () {
       if (requiereInicioSesion()) {
         return;
       }
-      guardarCarrito([]);
-      actualizarVista();
-      mostrarAlerta('success', '¡Gracias por tu compra! Tu pedido quedó registrado.');
+      abrirPasarelaPago();
     });
   }
 
-  actualizarUsuarioNavbar();
+  const botonVolverCarrito = document.getElementById('btn-volver-carrito');
+  if (formularioPago && botonVolverCarrito) {
+    botonVolverCarrito.addEventListener('click', volverAlCarrito);
+
+    formularioPago.addEventListener('change', function (evento) {
+      if (evento.target.name !== 'metodo-pago') {
+        return;
+      }
+      botonConfirmarPedido.disabled = false;
+      ayudaMetodoPago.textContent = instruccionesPago[evento.target.value];
+    });
+
+    formularioPago.addEventListener('submit', function (evento) {
+      evento.preventDefault();
+      const metodoSeleccionado = formularioPago.querySelector('input[name="metodo-pago"]:checked');
+      const carrito = obtenerCarrito();
+      if (!metodoSeleccionado || carrito.length === 0) {
+        return;
+      }
+      const nombreMetodo = metodoSeleccionado.parentElement.querySelector('strong').textContent;
+      const totalCompra = formatearPrecio(calcularTotal(carrito));
+      guardarCarrito([]);
+      document.getElementById('pasarela-pago').classList.add('d-none');
+      formularioPago.reset();
+      botonConfirmarPedido.disabled = true;
+      ayudaMetodoPago.textContent = 'Selecciona un método de pago para continuar.';
+      actualizarVista();
+      mostrarAlerta('success', '¡Compra completada con éxito! Método de pago: ' + nombreMetodo + '. Total: ' + totalCompra + '.');
+    });
+  }
+
   actualizarVista();
 
-  const contenedorNavbar = document.getElementById('navbar-container');
-  if (contenedorNavbar) {
-    new MutationObserver(actualizarUsuarioNavbar).observe(contenedorNavbar, { childList: true });
-  }
 });
 
 // si abren el carrito en otra pestaña, se mantiene sincronizado
 window.addEventListener('storage', function (evento) {
-  if (evento.key === 'usuarioActivo') {
-    actualizarUsuarioNavbar();
-  }
   actualizarVista();
 });
 

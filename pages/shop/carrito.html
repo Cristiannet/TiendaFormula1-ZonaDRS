@@ -69,6 +69,59 @@
             </aside>
           </div>
         </div>
+
+        <section id="pasarela-pago" class="pasarela-pago d-none" aria-labelledby="titulo-pasarela">
+          <div class="pasarela-encabezado">
+            <p class="pasarela-paso mb-1">PASO 2 DE 2 · PAGO</p>
+            <h2 id="titulo-pasarela" class="titulo-pagina mb-2">Elige tu <span class="texto-rojo">medio de pago</span></h2>
+            <p class="mb-0">Selecciona un medio de pago para continuar.</p>
+          </div>
+
+          <div class="alert alert-info mt-4" role="note">
+            Este sitio no procesa pagos reales. No ingreses datos de tarjetas o cuentas bancarias.
+          </div>
+
+          <form id="formulario-pago">
+            <fieldset>
+              <legend class="h5 text-dark fw-bold mb-3">Métodos disponibles</legend>
+              <div class="metodos-pago">
+                <label class="metodo-pago" for="pago-tarjeta">
+                  <input class="form-check-input" type="radio" name="metodo-pago" id="pago-tarjeta" value="tarjeta" required>
+                  <span class="logo-pago logo-tarjeta" aria-hidden="true"><span>VISA</span><span class="logo-mastercard"><i></i><i></i></span></span>
+                  <span class="metodo-info"><strong>Tarjeta débito o crédito</strong><small>Visa o Mastercard</small></span>
+                </label>
+                <label class="metodo-pago" for="pago-nequi">
+                  <input class="form-check-input" type="radio" name="metodo-pago" id="pago-nequi" value="nequi">
+                  <span class="logo-pago logo-nequi" aria-hidden="true">nequi</span>
+                  <span class="metodo-info"><strong>Nequi</strong><small>Billetera digital</small></span>
+                </label>
+                <label class="metodo-pago" for="pago-efecty">
+                  <input class="form-check-input" type="radio" name="metodo-pago" id="pago-efecty" value="efecty">
+                  <span class="logo-pago logo-efecty" aria-hidden="true">efecty</span>
+                  <span class="metodo-info"><strong>Efecty</strong><small>Pago en punto autorizado</small></span>
+                </label>
+                <label class="metodo-pago" for="pago-pse">
+                  <input class="form-check-input" type="radio" name="metodo-pago" id="pago-pse" value="pse">
+                  <span class="logo-pago logo-pse" aria-hidden="true">PSE</span>
+                  <span class="metodo-info"><strong>PSE</strong><small>Débito desde tu banco</small></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="resumen-pago">
+              <div>
+                <span class="d-block fw-bold text-dark">Total del pedido</span>
+                <small id="ayuda-metodo-pago" role="status">Selecciona un método de pago para continuar.</small>
+              </div>
+              <strong id="resumen-pago-total" class="resumen-total">$0</strong>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
+              <button type="button" id="btn-volver-carrito" class="btn btn-outline-dark">Volver al carrito</button>
+              <button type="submit" id="btn-confirmar-pedido" class="btn btn-drs flex-grow-1" disabled>Confirmar compra</button>
+            </div>
+          </form>
+        </section>
       </div>
     </section>
   </main>
@@ -99,12 +152,13 @@
         <li class="list-inline-item"><a class="text-white text-decoration-none" href="../../index.html">Inicio</a></li>
         <li class="list-inline-item"><a class="text-white text-decoration-none" href="../nosotros.html#contacto">Contacto</a></li>
       </ul>
-      <p class="small mb-2">Proyecto académico Zona DRS: demostración educativa sin pagos ni cuentas reales. No está afiliado a la Fórmula 1 ni a sus escuderías.</p>
+      <p class="small mb-2">Proyecto académico Zona DRS: no se realizan cobros ni se crean cuentas reales. No está afiliado a la Fórmula 1 ni a sus escuderías.</p>
       <p class="small mb-0">&copy; 2026 Zona DRS. Todos los derechos reservados.</p>
     </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../src/js/navbar.js"></script>
   <script src="../../src/js/carrito.js"></script>
   <script src="../../src/js/cantidad.js"></script>
 </body>
