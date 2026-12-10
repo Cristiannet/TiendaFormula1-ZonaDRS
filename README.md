@@ -38,6 +38,10 @@ Como el DRS en pista, buscamos darte ese empujón extra: una experiencia de comp
 * **Bootstrap:** Componentes y maquetación ágil.
 * **JavaScript (ES6):** Interacción dinámica y lógica de negocio.
 
+## Métodos de pago
+
+Al finalizar una compra se puede elegir entre tarjeta débito/crédito, Nequi, Efecty o PSE. No se solicitan datos financieros ni se procesan pagos reales.
+
 ## Acceso de demostración
 
 La cuenta de administrador para probar:
