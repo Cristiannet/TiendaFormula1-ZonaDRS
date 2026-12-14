@@ -46,6 +46,6 @@ Al finalizar una compra se puede elegir entre tarjeta débito/crédito, Nequi, E
 
 La cuenta de administrador para probar:
 
-* **Correo:** `admin@zonadrs.com`
+* **Correo:** `admin@zonadrs.com`.
 * **Contraseña:** `F1ZonaDRS!2026`
 
