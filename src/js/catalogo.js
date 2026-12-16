@@ -322,11 +322,15 @@
         const bFavorito = b.dataset.equipoId === favorito ? 0 : 1;
         if (aFavorito !== bFavorito) return aFavorito - bFavorito;
       }
-      if (criterio === 'recientes') return Number(b.dataset.creado || 0) - Number(a.dataset.creado || 0);
-      if (criterio === 'menor') return Number(a.dataset.precio) - Number(b.dataset.precio);
-      if (criterio === 'mayor') return Number(b.dataset.precio) - Number(a.dataset.precio);
-      if (criterio === 'nombre') return a.dataset.nombre.localeCompare(b.dataset.nombre, 'es');
-      return Number(b.dataset.vendidos) - Number(a.dataset.vendidos); // más vendidos
+      let diferencia;
+      if (criterio === 'recientes') diferencia = Number(b.dataset.creado || 0) - Number(a.dataset.creado || 0);
+      else if (criterio === 'menor') diferencia = Number(a.dataset.precio) - Number(b.dataset.precio);
+      else if (criterio === 'mayor') diferencia = Number(b.dataset.precio) - Number(a.dataset.precio);
+      else if (criterio === 'nombre') diferencia = a.dataset.nombre.localeCompare(b.dataset.nombre, 'es');
+      else diferencia = Number(b.dataset.vendidos) - Number(a.dataset.vendidos); // más vendidos
+      // Si empatan (varios productos se cargaron a la misma hora) se desempata por id; si no,
+      // el orden cambiaba entre páginas y un producto salía repetido mientras otro no salía
+      return diferencia || Number(b.dataset.id || 0) - Number(a.dataset.id || 0);
     });
     return copia;
   }
