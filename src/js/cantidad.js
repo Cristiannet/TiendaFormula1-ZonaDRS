@@ -9,6 +9,14 @@ function aumentarCantidad(id) {
     return;
   }
 
+  const stock = stockMaximoLinea(producto); // viene de carrito.js
+  if (stock !== null && producto.cantidad >= stock) {
+    mostrarAlerta('warning', stock === 1
+      ? 'Solo queda 1 unidad de "' + producto.nombre + '".'
+      : 'Solo quedan ' + stock + ' unidades de "' + producto.nombre + '".');
+    return;
+  }
+
   if (producto.cantidad >= MAX_CANTIDAD) {
     mostrarAlerta('warning', 'Solo puedes llevar ' + MAX_CANTIDAD + ' unidades de este producto.');
     return;
@@ -57,6 +65,13 @@ function actualizarCantidadManual(id, valor) {
   const carrito = obtenerCarrito();
   const producto = buscarLinea(carrito, id);
   if (!producto) {
+    return;
+  }
+
+  const stock = stockMaximoLinea(producto);
+  if (stock !== null && nuevaCantidad > stock) {
+    mostrarAlerta('warning', 'Solo quedan ' + stock + ' unidades de "' + producto.nombre + '".');
+    actualizarVista();
     return;
   }
 

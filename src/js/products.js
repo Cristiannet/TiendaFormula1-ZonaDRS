@@ -109,7 +109,9 @@ function renderizarProductos() {
         stock.textContent = total;
         stock.title = resumenStock(producto.id) || 'Sin tallas registradas';
         celdaStock.append(stock);
-        fila.append(celdaStock, crearCelda(String(producto.estado).toUpperCase(), 'estado-prod'));
+        // el backend pone inactivo un producto sin unidades; en la tienda sale como agotado
+        const agotado = producto.estado === 'inactivo' && total === 0;
+        fila.append(celdaStock, crearCelda(agotado ? 'INACTIVO · AGOTADO' : String(producto.estado).toUpperCase(), 'estado-prod'));
 
         celdaAcciones.className = 'acciones';
         botonEditar.type = 'button';
@@ -381,9 +383,25 @@ formulario.addEventListener('submit', async (evento) => {
             : await ZonaApi.pedir('/api/productos', { method: 'POST', body: JSON.stringify(cuerpo) });
         await guardarStock(guardado.id);
         const eraEdicion = Boolean(productoEditando);
+        const estabaAgotado = eraEdicion && productoEditando.estado === 'inactivo' && stockTotal(productoEditando.id) === 0;
+        let actual = await ZonaApi.pedir(`/api/productos/${guardado.id}`);
+        // Al ponerle unidades a un producto agotado el backend lo activa solo. Si el admin
+        // escogió "Inactivo" a propósito (cambió el estado o es nuevo), se respeta su elección
+        const eligioInactivo = cuerpo.estado === 'inactivo' && (!eraEdicion || productoEditando.estado !== 'inactivo');
+        if (eligioInactivo && actual.estado === 'activo') {
+            actual = await ZonaApi.pedir(`/api/productos/${guardado.id}`, { method: 'PUT', body: JSON.stringify(cuerpo) });
+        }
         limpiarFormulario();
         await cargarTodo();
-        mostrarMensaje(eraEdicion ? `"${guardado.nombre}" se actualizó.` : `"${guardado.nombre}" ya está en el catálogo.`);
+        let texto = eraEdicion ? `"${actual.nombre}" se actualizó.` : `"${actual.nombre}" se guardó.`;
+        if (actual.stock === 0) {
+            texto += ' Quedó inactivo porque no tiene unidades; en la tienda se ve como agotado.';
+        } else if (estabaAgotado && actual.estado === 'activo') {
+            texto += ' Ya tiene unidades, así que se activó y vuelve a estar a la venta.';
+        } else if (!eraEdicion && actual.estado === 'activo') {
+            texto += ' Ya está en el catálogo.';
+        }
+        mostrarMensaje(texto);
     } catch (error) {
         mostrarMensaje(error.message, true);
     } finally {

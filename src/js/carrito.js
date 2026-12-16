@@ -150,24 +150,43 @@ function contarUnidades(carrito) {
 
 // ---------- alertas de Bootstrap ----------
 
+// Hay un solo aviso a la vez: si agregan varios productos seguidos, el aviso nuevo
+// reemplaza al que estaba en pantalla en lugar de hacer una fila de notificaciones
+let avisoActual = null;
+let temporizadorAviso = null;
+
 function mostrarAlerta(tipo, mensaje, imagen) {
   let zona = document.getElementById('zona-alertas');
   if (!zona) {
     zona = document.createElement('div');
     zona.id = 'zona-alertas';
+    zona.setAttribute('aria-live', 'polite');
     document.body.appendChild(zona);
   }
 
-  const alerta = document.createElement('div');
-  alerta.className = 'alert alert-' + tipo + ' alert-dismissible fade show shadow-sm';
-  alerta.setAttribute('role', 'alert');
-  alerta.innerHTML = (imagen ? '<img class="aviso-imagen" src="' + escaparTexto(imagen) + '" alt="">' : '') +
+  const contenido = (imagen ? '<img class="aviso-imagen" src="' + escaparTexto(imagen) + '" alt="">' : '') +
     '<span>' + escaparTexto(mensaje) + '</span>' +
     '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>';
-  zona.appendChild(alerta);
 
-  // se quita sola a los 3 segundos (los errores duran un poco más para alcanzar a leerlos)
-  setTimeout(function () {
+  clearTimeout(temporizadorAviso);
+  if (avisoActual && avisoActual.isConnected) {
+    // se reutiliza el aviso: cambia el texto y da un pequeño salto para que se note
+    avisoActual.className = 'alert alert-' + tipo + ' alert-dismissible fade show shadow-sm aviso-cambio';
+    avisoActual.innerHTML = contenido;
+    void avisoActual.offsetWidth;
+    avisoActual.classList.add('aviso-salto');
+  } else {
+    zona.replaceChildren();
+    avisoActual = document.createElement('div');
+    avisoActual.className = 'alert alert-' + tipo + ' alert-dismissible fade show shadow-sm';
+    avisoActual.setAttribute('role', 'alert');
+    avisoActual.innerHTML = contenido;
+    zona.appendChild(avisoActual);
+  }
+
+  // se quita solo a los 3 segundos (los errores duran un poco más para alcanzar a leerlos)
+  const alerta = avisoActual;
+  temporizadorAviso = setTimeout(function () {
     alerta.classList.remove('show');
     setTimeout(function () {
       alerta.remove();
@@ -178,6 +197,10 @@ function mostrarAlerta(tipo, mensaje, imagen) {
 // ---------- agregar y eliminar ----------
 
 function agregarAlCarrito(producto) {
+  if (producto.agotado) {
+    mostrarAlerta('warning', '"' + producto.nombre + '" está agotado.');
+    return;
+  }
   const carrito = obtenerCarrito();
   // cada producto va en una sola línea: si ya está, se suma una unidad
   const existente = carrito.find(function (item) {
@@ -185,6 +208,13 @@ function agregarAlCarrito(producto) {
   });
 
   if (existente) {
+    // en el catálogo se sabe cuántas unidades hay sumando todas las tallas
+    if (producto.stock !== null && existente.cantidad >= producto.stock) {
+      mostrarAlerta('warning', producto.stock === 1
+        ? 'Solo queda 1 unidad de "' + producto.nombre + '" y ya está en tu carrito.'
+        : 'Solo quedan ' + producto.stock + ' unidades de "' + producto.nombre + '" y ya están en tu carrito.');
+      return;
+    }
     if (existente.cantidad >= MAX_CANTIDAD) {
       mostrarAlerta('warning', 'Solo puedes llevar ' + MAX_CANTIDAD + ' unidades de este producto.');
       return;
@@ -437,12 +467,16 @@ function leerProducto(tarjeta) {
   const elementoCategoria = tarjeta.querySelector('.producto-categoria');
   const categoria = (datosProducto.dataset.categoria || (elementoCategoria ? elementoCategoria.textContent : '')).trim();
 
+  const stock = datosProducto.dataset.stock;
   return {
     id: datosProducto.dataset.id || crearId(nombre),
     nombre: nombre,
     precio: precio,
     imagen: imagen ? imagen.src : '',
-    categoria: categoria
+    categoria: categoria,
+    agotado: datosProducto.dataset.agotado === 'true',
+    // las tarjetas del inicio solo saben el stock si ya se consultó la base
+    stock: stock !== undefined && stock !== '' ? Number(stock) : null
   };
 }
 
@@ -701,6 +735,68 @@ function abrirPasarelaPago() {
 function volverAlCarrito() {
   document.getElementById('pasarela-pago').classList.add('d-none');
   document.getElementById('carrito-contenido').classList.remove('d-none');
+}
+
+// Unidades que hay de un producto sumando sus tallas, o null si en esta página no se sabe.
+// En el carrito sale del inventario; en el catálogo y el inicio, de la tarjeta del producto
+function stockMaximoLinea(linea) {
+  const inventario = inventarioDeLinea(linea);
+  if (inventario) {
+    return inventario.reduce(function (suma, t) { return suma + t.stock; }, 0);
+  }
+  const tarjeta = Array.from(document.querySelectorAll('[data-stock]')).find(function (elemento) {
+    return elemento.dataset.id === String(linea.id);
+  });
+  return tarjeta && tarjeta.dataset.stock !== '' ? Number(tarjeta.dataset.stock) : null;
+}
+
+// ---------- productos del inicio ----------
+// Las tarjetas del inicio están escritas en el HTML; aquí se buscan en la base por nombre
+// para saber su id y su stock. Si un producto está agotado o ya no existe, no se deja comprar
+function revisarTarjetasInicio() {
+  const tarjetas = document.querySelectorAll('.product-card, .new-card');
+  if (tarjetas.length === 0) {
+    return;
+  }
+  let base = 'https://backend-tiendaformula1.onrender.com';
+  try {
+    base = localStorage.getItem('zonaDrsApi') || base;
+  } catch (error) {
+    // sin localStorage se usa Render
+  }
+  fetch(base + '/api/productos')
+    .then(function (respuesta) {
+      if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+      return respuesta.json();
+    })
+    .then(function (productos) {
+      tarjetas.forEach(function (tarjeta) {
+        const nombre = tarjeta.querySelector('.product-name, .new-name');
+        if (!nombre) {
+          return;
+        }
+        const producto = productos.find(function (p) {
+          return textoComparable(p.nombre) === textoComparable(nombre.textContent);
+        });
+        const disponible = producto && (producto.estado === 'activo' || producto.stock === 0);
+        const boton = tarjeta.querySelector('.btn-f1, .btn-f1-dark');
+        if (producto) {
+          tarjeta.dataset.id = String(producto.id);
+          tarjeta.dataset.stock = String(producto.stock);
+        }
+        if (!disponible || producto.stock === 0) {
+          tarjeta.dataset.agotado = 'true';
+          tarjeta.classList.add('tarjeta-agotada');
+          if (boton) {
+            boton.disabled = true;
+            boton.textContent = disponible ? 'Agotado' : 'No disponible';
+          }
+        }
+      });
+    })
+    .catch(function (error) {
+      console.error('No se pudo revisar el stock del inicio:', error);
+    });
 }
 
 // ---------- inventario del backend ----------
@@ -1016,6 +1112,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   actualizarVista();
+  revisarTarjetasInicio();
 
   // En la página del carrito se traen las tallas y el stock reales
   if (document.getElementById('lista-carrito') && obtenerCarrito().length > 0) {

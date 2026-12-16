@@ -536,3 +536,22 @@ pagina web y sus ajustes */
         animation: none;
     }
 }
+
+/* Cuando un aviso nuevo reemplaza al que estaba: un salto corto en vez de otra notificación */
+#zona-alertas .alert.aviso-cambio {
+    animation: none;
+}
+
+#zona-alertas .alert.aviso-salto {
+    animation: aviso-salto .25s ease-out;
+}
+
+@keyframes aviso-salto {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #zona-alertas .alert.aviso-salto { animation: none; }
+}

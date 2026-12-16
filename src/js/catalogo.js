@@ -74,6 +74,8 @@
     const precio = document.createElement('p');
     const boton = document.createElement('button');
     const etiquetaTexto = String(producto.etiqueta || '').trim();
+    // sin unidades en ninguna talla: se muestra pero no se puede agregar
+    const agotado = producto.stock !== undefined && Number(producto.stock) <= 0;
 
     contenedor.className = 'col producto';
     contenedor.dataset.nombre = producto.nombre;
@@ -87,7 +89,8 @@
     contenedor.dataset.vendidos = '0';
     contenedor.dataset.creado = String(Number(producto.createdAt) || Number(String(producto.id).split('-')[0]) || 0);
     contenedor.dataset.origen = 'admin';
-    articulo.className = 'card producto-card h-100';
+    contenedor.dataset.agotado = String(agotado);
+    articulo.className = 'card producto-card h-100' + (agotado ? ' producto-agotado' : '');
     areaImagen.className = 'producto-img position-relative';
 
     if (etiquetaTexto) {
@@ -95,6 +98,13 @@
       etiqueta.className = 'badge etiqueta position-absolute top-0 start-0 m-2';
       etiqueta.textContent = etiquetaTexto;
       areaImagen.append(etiqueta);
+    }
+
+    if (agotado) {
+      const sello = document.createElement('span');
+      sello.className = 'sello-agotado';
+      sello.textContent = 'Agotado';
+      areaImagen.append(sello);
     }
 
     imagen.className = 'card-img-top';
@@ -123,7 +133,8 @@
     precio.textContent = '$ ' + new Intl.NumberFormat('es-CO').format(Number(producto.precio) || 0);
     boton.type = 'button';
     boton.className = 'btn btn-agregar mt-auto w-100';
-    boton.textContent = 'Agregar al carrito';
+    boton.textContent = agotado ? 'Agotado' : 'Agregar al carrito';
+    boton.disabled = agotado;
     cuerpo.append(categoria, nombre, precio, boton);
     articulo.append(areaImagen, cuerpo);
     contenedor.append(articulo);
@@ -277,7 +288,8 @@
     return obtenerProductos().filter(function (p) {
       const d = p.dataset;
       const precio = Number(d.precio);
-      return d.estado === 'activo' &&
+      // los inactivos solo se ven si están agotados (los que el admin apagó a mano no salen)
+      return (d.estado === 'activo' || d.agotado === 'true') &&
         textoNormalizado(d.nombre).includes(termino) &&
         (categorias.length === 0 || categorias.includes(d.categoria)) &&
         (equipos.length === 0 || equipos.includes(d.equipo)) &&
@@ -300,6 +312,10 @@
     const favorito = equipoFavorito();
     const copia = productos.slice();
     copia.sort(function (a, b) {
+      // Los agotados siempre al final
+      const aAgotado = a.dataset.agotado === 'true' ? 1 : 0;
+      const bAgotado = b.dataset.agotado === 'true' ? 1 : 0;
+      if (aAgotado !== bAgotado) return aAgotado - bAgotado;
       // Primero los del equipo favorito; dentro de cada grupo manda el criterio elegido
       if (favorito) {
         const aFavorito = a.dataset.equipoId === favorito ? 0 : 1;

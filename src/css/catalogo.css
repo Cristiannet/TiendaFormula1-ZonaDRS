@@ -109,6 +109,31 @@ body {
 
 .producto-img img.con-galeria { cursor: zoom-in; }
 
+/* Producto agotado: se ve, pero apagado y sin poder agregarlo */
+.producto-agotado .producto-img img { filter: grayscale(1); opacity: .55; }
+.producto-agotado .producto-precio { color: var(--text-secondary); }
+.sello-agotado {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: .35rem 1rem;
+  border: 2px solid #111;
+  background-color: #fff;
+  color: #111;
+  font-weight: 800;
+  font-size: .85rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.producto-agotado .btn-agregar:disabled {
+  background-color: #d9d9d9;
+  border-color: #d9d9d9;
+  color: #555;
+  opacity: 1;
+}
+
 /* Botón para ver todas las fotos del producto */
 .btn-ver-fotos {
   position: absolute;

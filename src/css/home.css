@@ -123,3 +123,6 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--f1-white); outl
   .new-price { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Producto del inicio agotado o que ya no está en la base */
+.tarjeta-agotada img { filter: grayscale(1); opacity: .55; }
+.tarjeta-agotada .btn:disabled { background: #d9d9d9; border-color: #d9d9d9; color: #555; opacity: 1; }
